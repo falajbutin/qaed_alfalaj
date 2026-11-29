@@ -485,6 +485,14 @@ window._assistantPerms   = { ..._assistantPerms };  // مشاركة القيم �
 
   /* Dark mode transition */
   color-scheme: light dark;
+
+  /* ── حقول الإدخال (وضع نهاري) ── */
+  --input-bg:          #ffffff;
+  --input-bg-focus:    #f5faf7;
+  --input-text:        #1e2d22;
+  --input-placeholder: #8a9e91;
+  --input-border:      rgba(58,107,74,0.25);
+  --input-border-focus:rgba(58,107,74,0.65);
 }
 
 /* ══════ DARK MODE ══════ */
@@ -527,6 +535,14 @@ window._assistantPerms   = { ..._assistantPerms };  // مشاركة القيم �
   --sh:    0 6px 24px rgba(0,0,0,0.35);
   --sh-lg: 0 12px 48px rgba(0,0,0,0.45);
   --sh-xl: 0 24px 64px rgba(0,0,0,0.55);
+
+  /* ── حقول الإدخال (وضع ليلي) ── */
+  --input-bg:          #2c3830;
+  --input-bg-focus:    #344038;
+  --input-text:        #e8ede9;
+  --input-placeholder: #7a9a82;
+  --input-border:      rgba(122,184,144,0.30);
+  --input-border-focus:rgba(122,184,144,0.70);
 }
 
 *, *::before, *::after {
@@ -747,16 +763,18 @@ html, body {
 }
 .field-input {
   width: 100%; padding: 13px 15px;
-  border: 1.5px solid var(--ivory-border);
-  border-radius: var(--r); background: var(--surface2);
+  border: 1.5px solid var(--input-border);
+  border-radius: var(--r); background: var(--input-bg);
   font-family: 'Tajawal', sans-serif; font-size: 15px;
-  color: var(--text); transition: .2s; outline: none;
+  color: var(--input-text); transition: .2s; outline: none;
   -webkit-appearance: none;
 }
+.field-input::placeholder { color: var(--input-placeholder); }
 .field-input:focus {
-  border-color: var(--sage-mid);
-  background: var(--white);
-  box-shadow: 0 0 0 4px rgba(78,139,98,0.1);
+  border-color: var(--input-border-focus);
+  background: var(--input-bg-focus);
+  color: var(--input-text);
+  box-shadow: 0 0 0 4px rgba(78,139,98,0.12);
 }
 .field-hint { font-size: 11px; color: var(--text-muted); margin-top: 5px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -889,8 +907,9 @@ select.field-input { cursor: pointer; }
 .login-unified-card .login-brand-sub   { color: #4a6a58; }
 .login-unified-card .login-step-label  { color: #2a4a36; }
 .login-unified-card .login-step-hint   { color: #5a7a68; }
-.login-unified-card input              { background: rgba(255,255,255,0.8); color: #1a2a22; border-color: rgba(100,160,130,0.4); }
-.login-unified-card input::placeholder { color: #8aaa98; }
+.login-unified-card input              { background: var(--input-bg) !important; color: var(--input-text) !important; border-color: var(--input-border) !important; }
+.login-unified-card input::placeholder { color: var(--input-placeholder) !important; }
+.login-unified-card input:focus        { background: var(--input-bg-focus) !important; border-color: var(--input-border-focus) !important; color: var(--input-text) !important; }
 /* ── Brand block ── */
 .login-brand { text-align: center; margin-bottom: 24px; }
 .login-brand-logo {
@@ -905,17 +924,22 @@ select.field-input { cursor: pointer; }
 .login-step-hint  { font-size: 11px; color: var(--text-muted); text-align: center; }
 /* ── Phone row with prefix ── */
 .login-phone-row {
-  display: flex; align-items: stretch; border: 1.5px solid var(--border-md);
-  border-radius: var(--r); overflow: hidden;
+  display: flex; align-items: stretch; border: 1.5px solid var(--input-border);
+  border-radius: var(--r); overflow: hidden; background: var(--input-bg);
 }
 .login-phone-prefix {
-  background: var(--surface2); border-left: 1.5px solid var(--border-md);
+  background: var(--input-bg); border-left: 1.5px solid var(--input-border);
   padding: 0 14px; display: flex; align-items: center;
-  font-size: 15px; font-weight: 700; color: var(--text-mid); white-space: nowrap;
+  font-size: 15px; font-weight: 700; color: var(--input-text); white-space: nowrap;
 }
-.login-phone-input { border: none !important; border-radius: 0 !important; }
+.login-phone-input {
+  border: none !important; border-radius: 0 !important;
+  background: var(--input-bg) !important;
+  color: var(--input-text) !important;
+}
+.login-phone-input::placeholder { color: var(--input-placeholder) !important; }
 .login-phone-input:focus { outline: none; box-shadow: none; }
-.login-phone-row:focus-within { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(122,184,144,0.15); }
+.login-phone-row:focus-within { border-color: var(--input-border-focus); box-shadow: 0 0 0 3px rgba(122,184,144,0.15); }
 /* ── Main action button ── */
 .login-main-btn { width: 100%; margin-top: 4px; font-size: 16px; padding: 14px; }
 .login-main-btn:disabled { opacity:.45; cursor:not-allowed; }
@@ -1354,13 +1378,14 @@ select.field-input { cursor: pointer; }
 .fin-table tr:last-child td { border-bottom: none; }
 .fin-table tr:hover td { background: var(--surface2); }
 .fin-paid-input {
-  width: 70px; padding: 5px 7px; border: 1.5px solid var(--border-md);
+  width: 70px; padding: 5px 7px; border: 1.5px solid var(--input-border);
   border-radius: var(--r-xs); text-align: center;
   font-family: 'Tajawal', sans-serif; font-size: 12px;
-  background: var(--surface2); color: var(--text); outline: none;
+  background: var(--input-bg); color: var(--input-text); outline: none;
   transition: .15s;
 }
-.fin-paid-input:focus { border-color: var(--sage-mid); background: var(--white); }
+.fin-paid-input::placeholder { color: var(--input-placeholder); }
+.fin-paid-input:focus { border-color: var(--input-border-focus); background: var(--input-bg-focus); color: var(--input-text); }
 .fin-rem-pos  { color: var(--red); font-weight: 800; }
 .fin-rem-zero { color: var(--sage-lt); font-weight: 800; }
 .fin-summary {
@@ -1397,12 +1422,13 @@ select.field-input { cursor: pointer; }
 ══════════════════════════════════════════ */
 .otp-input {
   width: 80%; padding: 16px; font-size: 28px; text-align: center;
-  letter-spacing: 12px; border: 2px solid var(--border-md);
+  letter-spacing: 12px; border: 2px solid var(--input-border);
   border-radius: var(--r); font-family: 'Tajawal', sans-serif;
-  background: var(--surface2); color: var(--text);
+  background: var(--input-bg); color: var(--input-text);
   margin: 0 auto 20px; display: block; outline: none; transition: .2s;
 }
-.otp-input:focus { border-color: var(--sage-mid); background: var(--white); box-shadow: 0 0 0 4px rgba(78,139,98,0.1); }
+.otp-input::placeholder { color: var(--input-placeholder); }
+.otp-input:focus { border-color: var(--input-border-focus); background: var(--input-bg-focus); color: var(--input-text); box-shadow: 0 0 0 4px rgba(78,139,98,0.12); }
 
 /* ══════════════════════════════════════════
    HISTORY BID LIST
@@ -1624,14 +1650,18 @@ select.field-input { cursor: pointer; }
   background: #e0f4f2;
 }
 
-/* ── حقول الإدخال ── */
+/* ── حقول الإدخال (admin) ── */
 #screen-admin .field-input {
-  border-color: #c8d8cc;
-  background: #fafcfa;
+  border-color: var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-text);
 }
+#screen-admin .field-input::placeholder { color: var(--input-placeholder); }
 #screen-admin .field-input:focus {
-  border-color: #3a6b4a;
-  box-shadow: 0 0 0 3px rgba(58,107,74,0.1);
+  border-color: var(--input-border-focus);
+  background: var(--input-bg-focus);
+  color: var(--input-text);
+  box-shadow: 0 0 0 3px rgba(58,107,74,0.12);
 }
 
 /* ── فاصل scroll-area ── */
