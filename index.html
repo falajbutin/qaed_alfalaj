@@ -4412,23 +4412,22 @@ function adminTab(tab) {
 /* ══════════════ ADMIN AUCTION CONTROL — MOCK ══════════════ */
 function mockUpdateAuction(update) {
   /* ════ نقطة الكتابة المركزية ════
-     - تكتب إلى Firebase auction/ path
-     - Firebase listener (listenAuction) سيستدعي renderAuction على كل الأجهزة
-     - تحديث محلي فوري للاستجابة السريعة على جهاز الكاتب
+     - تكتب إلى Firebase auction/ path فقط
+     - Firebase listener (listenAuction) هو المصدر الوحيد للحقيقة لجميع الأجهزة
+     - لا تحديث محلي مسبق — Firebase سريع بما يكفي على شبكة واحدة
   */
   _sync();
-  // تحديث محلي فوري (optimistic update)
-  Object.assign(mockState.auction, update);
-  currentData = mockState.auction;
 
-  // كتابة Firebase — تُطلِق الـ listener على كل الأجهزة
   if (window._fbUpdate) {
+    // Firebase يُطلِق الـ listener على جميع الأجهزة بما فيها هذا الجهاز
     window._fbUpdate('auction', update).catch(err => {
       console.error('mockUpdateAuction Firebase error:', err);
       showToast('خطأ في الاتصال بالخادم', 'error');
     });
   } else {
-    // وضع بلا Firebase (تطوير محلي)
+    // وضع بلا Firebase (تطوير محلي فقط)
+    Object.assign(mockState.auction, update);
+    currentData = mockState.auction;
     renderAuction(currentData);
   }
 }
