@@ -1792,7 +1792,8 @@ select.field-input { cursor: pointer; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 0;
   min-height: 0;
 }
@@ -1800,14 +1801,20 @@ select.field-input { cursor: pointer; }
 .b-state-area {
   background: linear-gradient(160deg, var(--hero-bg1) 0%, var(--hero-bg2) 60%, var(--hero-bg3) 100%);
   flex: 1;
-  min-height: 0;
+  min-height: 260px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 16px 20px calc(16px + 60px);
+  padding: 20px 20px 24px;
   position: relative;
   overflow: hidden;
+}
+/* عند المزايدة الجارية */
+#b-state-live {
+  width: 100%;
+  justify-content: center;
+  padding: 4px 0;
 }
 .b-state-area::before {
   content:''; position:absolute; top:-60px; left:-40px;
