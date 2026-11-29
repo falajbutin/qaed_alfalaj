@@ -92,6 +92,15 @@ window._fbServerTs  = ()           => serverTimestamp();
 window._fbGoOffline = ()           => goOffline(db);
 window._fbGoOnline  = ()           => goOnline(db);
 
+/* ── مزامنة وقت السيرفر لتقليل الفارق بين الأجهزة ── */
+{
+  const offsetRef = ref(db, '.info/serverTimeOffset');
+  onValue(offsetRef, snap => {
+    const offset = snap.val() || 0;
+    window.serverOffset = offset;
+  });
+}
+
 /* ── بيانات احتياطية (Fallback) ── */
 const MOCK = {
   plots: ['ربع الشمال', 'ربع الجنوب', 'ربع الشرق', 'ربع الغرب', 'ربع الوسط'],
@@ -3751,9 +3760,9 @@ function renderAuction(data) {
   if (bidBtn) bidBtn.disabled = !isLive;
 
   // ── الفائز ──
-  if (isEnded && data.currentBidder) {
+  if (isEnded && data.currentBidder && !data.winnerSaved) {
     showWinner(data, 'bidder-winner', 'w-name', 'w-phone', 'w-amt');
-    // modal المشرف: نفتحه فقط إذا لم يكن مفتوحاً — لا نغلقه تلقائياً
+    // modal المشرف: نفتحه فقط إذا لم يكن مفتوحاً ولم يتم الحفظ — لا نغلقه تلقائياً
     const wModal = document.getElementById('modal-winner');
     if (wModal && !wModal.classList.contains('open')) {
       showWinner(data, 'admin-winner', 'aw-name', 'aw-phone', 'aw-amt');
@@ -3812,16 +3821,28 @@ function startMockTimer() {
   _mockTimerInterval = setInterval(() => {
     if (!currentData || currentData.status !== 'live') { stopMockTimer(); return; }
     const remMs  = Math.max(0, (currentData.endsAt || 0) - now());
-    const remSec = Math.ceil(remMs / 1000);
+    // Math.floor يعطي نفس القيمة على شاشة المزايد والمشرف (لا فرق بين ceil وfloor)
+    const remSec = Math.floor(remMs / 1000);
     updateTimerRing(remSec, currentData.duration || totalSec || 100);
     if (remMs <= 0) {
       stopMockTimer();
-      mockUpdateAuction({ status: 'ended', closed: true, currentIndex: window.currentIndex || 0 });
-      const _bs = document.getElementById('btn-start');
-      const _bp = document.getElementById('btn-stop');
-      if (_bs) _bs.disabled = false;
-      if (_bp) _bp.disabled = true;
-      playEndSound && playEndSound();
+      // ── المزايد: يعرض الوقت فقط ولا يكتب إلى Firebase
+      // ── الأدمين فقط هو من يُوقف المزايدة رسمياً
+      if (isAdmin || isAssistant) {
+        const isLastPlot = (window.currentIndex || 0) >= ((window.auctionSequence || []).length - 1);
+        const endStatus  = isLastPlot ? 'dayend' : 'ended';
+        mockUpdateAuction({ status: endStatus, closed: true,
+                            isLastPlot, currentIndex: window.currentIndex || 0 });
+        const _bs = document.getElementById('btn-start');
+        const _bp = document.getElementById('btn-stop');
+        if (_bs) _bs.disabled = false;
+        if (_bp) _bp.disabled = true;
+        playEndSound && playEndSound();
+      } else {
+        // المزايد: يوقف المؤقت محلياً فقط ويعرض 0 — ينتظر Firebase
+        updateTimerRing(0, totalSec || 100);
+        playEndSound && playEndSound();
+      }
     }
   }, 500);
 }
@@ -3857,7 +3878,7 @@ function showWinner(data, wrapId, nameId, phoneId, amtId) {
     setText('bw-plot',  data.plot || '—');
     openModal('modal-bidder-winner');
     const bar = document.getElementById('bw-bar');
-    if (bar) { bar.style.width = '100%'; setTimeout(() => { bar.style.width = '0%'; }, 50); }
+    if (bar) { bar.style.transition = 'width 5s linear'; bar.style.width = '100%'; setTimeout(() => { bar.style.width = '0%'; }, 50); }
     setTimeout(() => {
       closeModal('modal-bidder-winner');
       window._bidderWinnerShown = false;
@@ -3879,7 +3900,7 @@ function showWinner(data, wrapId, nameId, phoneId, amtId) {
         if (subNext)   subNext.style.display   = 'flex';
         stopIntroSlides('');
       }
-    }, 10000);
+    }, 5000);
   }
 }
 function hideWinner(id) {
@@ -4446,6 +4467,17 @@ function saveWinnerAndNotify() {
   if (!currentData || !currentData.currentBidder) {
     showToast('لا يوجد فائز لحفظه', 'error'); return;
   }
+
+  // ── حماية من التكرار: تعطيل زر الحفظ فور الضغط ──
+  const saveBtn = document.querySelector('#modal-winner .btn-sage');
+  if (saveBtn) {
+    if (saveBtn.disabled) return; // تم الضغط مسبقاً
+    saveBtn.disabled = true;
+  }
+
+  // ── إغلاق النافذة فوراً قبل أي شيء آخر ──
+  closeModal('modal-winner');
+
   const key     = Date.now().toString();
   const dateKey = getTodayKey();
   const winner  = currentData.currentBidder;
@@ -4469,7 +4501,7 @@ function saveWinnerAndNotify() {
     mockUpdateAuction({ status: 'idle', dayStarted: true, winnerSaved: true });
     showToast('✅ تم حفظ النتيجة', 'success');
   }
-  closeModal('modal-winner');
+
   if (phone) {
     const msg = `نبارك لك الفوز بمزايدة ربع (${plot}) بتاريخ (${dateKey}) بقيمة (${Number(amount).toFixed(3)} ر.ع) 🎉\nيرجى التواصل مع وكيل الفلج لإتمام الدفع. 🌴`;
     setTimeout(() => openWhatsapp(phone, msg), 400);
@@ -4875,7 +4907,17 @@ function loadFinanceData() {
     let html = '', totalRemaining = 0;
     financeRowsData = {};
 
-    Object.entries(active).forEach(([key, item]) => {
+    // ترتيب السجلات: الأحدث تاريخاً في الأعلى
+    const sortedEntries = Object.entries(active).sort(([,a],[,b]) => {
+      const da = a.dateKey || (a.timestamp ? new Date(a.timestamp).toISOString().slice(0,10) : '');
+      const db = b.dateKey || (b.timestamp ? new Date(b.timestamp).toISOString().slice(0,10) : '');
+      if (da > db) return -1;
+      if (da < db) return 1;
+      // نفس التاريخ → نرتب حسب timestamp
+      return (b.timestamp||0) - (a.timestamp||0);
+    });
+
+    sortedEntries.forEach(([key, item]) => {
       if (!item.winner) return;
       if (selectedName && item.winner !== selectedName) return;
 
@@ -6755,116 +6797,62 @@ function exportAnnualPDF(year) {
 }
 
 function _buildAndPrintAnnualPDF(year) {
-  const rows = (annualAllYears[year] || []).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
-  if (!rows.length) {
-    showToast('لا توجد بيانات لهذه السنة', 'warn');
-    return;
-  }
-  const yearTotal = rows.reduce((s, r) => s + r.total, 0);
+  const rows = (annualAllYears[year]||[]).sort((a,b) => b.dateKey.localeCompare(a.dateKey));
+  if (!rows.length) { showToast('لا توجد بيانات لهذه السنة', 'warn'); return; }
+  const yearTotal = rows.reduce((s,r) => s + r.total, 0);
 
-  // توزيع الصفوف على الصفحات لضمان عدم قص الصفوف وتكرار رؤوس الأعمدة
-  const FIRST_PAGE_ROWS = 22; // عدد الصفوف في الصفحة الأولى (مع العنوان والترويسة)
-  const OTHER_PAGES_ROWS = 28; // عدد الصفوف في الصفحات التالية
-  const pages = [];
+  const rowsHtml = rows.map(r =>
+    `<tr>
+      <td style="padding:9px 10px;border:1px solid #eee">
+        ${new Date(r.dateKey+'T12:00:00').toLocaleDateString('ar-OM',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
+      </td>
+      <td style="padding:9px 10px;border:1px solid #eee;font-weight:800;color:#3a6b4a">
+        ${Number(r.total).toFixed(3)} ر.ع
+      </td>
+    </tr>`
+  ).join('');
 
-  if (rows.length <= FIRST_PAGE_ROWS) {
-    pages.push(rows);
-  } else {
-    pages.push(rows.slice(0, FIRST_PAGE_ROWS));
-    for (let i = FIRST_PAGE_ROWS; i < rows.length; i += OTHER_PAGES_ROWS) {
-      pages.push(rows.slice(i, i + OTHER_PAGES_ROWS));
-    }
-  }
-
-  // قالب رأس الجدول الذي سيتكرر في بداية كل صفحة
-  const tableHeaderHtml = `
-    <thead>
-      <tr style="background:#3a6b4a;color:white;">
-        <th style="padding:10px;border:1px solid #3a6b4a;width:65%;">التاريخ</th>
-        <th style="padding:10px;border:1px solid #3a6b4a;width:35%;">إجمالي اليوم (ر.ع)</th>
-      </tr>
-    </thead>
-  `;
-
-  // بناء صفحات التقرير
-  const pagesHtml = pages.map((pageRows, pageIndex) => {
-    const isFirstPage = pageIndex === 0;
-    const isLastPage = pageIndex === pages.length - 1;
-    const pageBreakStyle = isLastPage ? '' : 'page-break-after: always; break-after: page;';
-
-    const rowsHtml = pageRows.map(r => `
-      <tr>
-        <td style="padding:8px 10px;border:1px solid #e2e8e4;">
-          ${new Date(r.dateKey + 'T12:00:00').toLocaleDateString('ar-OM', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-        </td>
-        <td style="padding:8px 10px;border:1px solid #e2e8e4;font-weight:800;color:#3a6b4a;">
-          ${Number(r.total).toFixed(3)} ر.ع
-        </td>
-      </tr>
-    `).join('');
-
-    // الترويسة الرئيسية تظهر في الصفحة الأولى فقط
-    const topHeader = isFirstPage ? `
-      <div style="text-align:center;border-bottom:3px solid #3a6b4a;padding-bottom:16px;margin-bottom:20px;">
-        <h1 style="color:#3a6b4a;margin:0;font-size:22px;">نظام قعد فلج بطين</h1>
-        <h3 style="color:#555;margin:6px 0;font-size:16px;">السجل السنوي للمزايدات — ${year}</h3>
-        <p style="color:#8a9e91;font-size:12px;margin:0;">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-OM')}</p>
-      </div>
-    ` : `
-      <div style="text-align:left;color:#8a9e91;font-size:11px;margin-bottom:8px;">
-        تابع: السجل السنوي للمزايدات — ${year} (صفحة ${pageIndex + 1} من ${pages.length})
-      </div>
-    `;
-
-    // صف الإجمالي والتوقيع يظهران في الصفحة الأخيرة فقط
-    const totalRowHtml = isLastPage ? `
-      <tr style="background:#d4ead9;font-weight:900;color:#3a6b4a;">
-        <td style="padding:11px 10px;border:1px solid #3a6b4a;">إجمالي سنة ${year}</td>
-        <td style="padding:11px 10px;border:1px solid #3a6b4a;">${yearTotal.toFixed(3)} ر.ع</td>
-      </tr>
-    ` : '';
-
-    const footerHtml = isLastPage ? `
-      <div style="margin-top:35px;overflow:hidden;font-size:12px;color:#8a9e91;">
-        <div style="float:right"><strong style="color:#3a6b4a">وكيل أفلاج قرية بطين</strong><br><br>التوقيع: ........................</div>
-        <div style="float:left">منصة قعد فلج بطين الرقمية</div>
-        <div style="clear:both"></div>
-      </div>
-    ` : '';
-
-    return `
-      <div style="padding:15px 20px;box-sizing:border-box;${pageBreakStyle}">
-        ${topHeader}
-        <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center;">
-          ${tableHeaderHtml}
-          <tbody>
-            ${rowsHtml}
-            ${totalRowHtml}
-          </tbody>
-        </table>
-        ${footerHtml}
-      </div>
-    `;
-  }).join('');
-
-  const tpl = `<div dir="rtl" style="font-family:Cairo,Tajawal,sans-serif;background:#fff;color:#1e2d22;">${pagesHtml}</div>`;
+  const tpl = `<div dir="rtl" style="font-family:Cairo,Tajawal,sans-serif;padding:30px;background:#fff;color:#1e2d22">
+    <div style="text-align:center;border-bottom:3px solid #3a6b4a;padding-bottom:20px;margin-bottom:28px">
+      <h1 style="color:#3a6b4a;margin:0">نظام قعد فلج بطين</h1>
+      <h3 style="color:#555;margin:8px 0">السجل السنوي للمزايدات — ${year}</h3>
+      <p style="color:#8a9e91;font-size:13px">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-OM')}</p>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center">
+      <thead>
+        <tr style="background:#3a6b4a;color:white">
+          <th style="padding:10px;border:1px solid #3a6b4a">التاريخ</th>
+          <th style="padding:10px;border:1px solid #3a6b4a">إجمالي اليوم (ر.ع)</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}
+        <tr style="background:#d4ead9;font-weight:900;color:#3a6b4a">
+          <td style="padding:11px 10px;border:1px solid #3a6b4a">إجمالي سنة ${year}</td>
+          <td style="padding:11px 10px;border:1px solid #3a6b4a">${yearTotal.toFixed(3)} ر.ع</td>
+        </tr>
+      </tbody>
+    </table>
+    <div style="margin-top:50px;overflow:hidden;font-size:12px;color:#8a9e91">
+      <div style="float:right"><strong style="color:#3a6b4a">وكيل أفلاج قرية بطين</strong><br><br>التوقيع: ........................</div>
+      <div style="float:left">منصة قعد فلج بطين الرقمية</div>
+      <div style="clear:both"></div>
+    </div>
+  </div>`;
 
   showToast('جاري تجهيز تقرير ' + year + '...', '');
   if (typeof html2pdf !== 'undefined') {
     const el = document.createElement('div');
     el.innerHTML = tpl;
     html2pdf().set({
-      margin: [15, 15, 15, 15],
-      filename: `السجل_السنوي_${year}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'] }
+      margin:[18,18], filename:`السجل_السنوي_${year}.pdf`,
+      image:{type:'jpeg',quality:1},
+      html2canvas:{scale:2,useCORS:true},
+      jsPDF:{unit:'pt',format:'a4',orientation:'portrait'}
     }).from(el).save()
       .then(() => showToast('✅ تم تصدير تقرير ' + year, 'success'))
       .catch(() => showToast('فشل التصدير', 'error'));
   } else {
-    const w = window.open('', '_blank');
+    const w = window.open('','_blank');
     if (w) { w.document.write(tpl); w.document.close(); }
   }
 }
