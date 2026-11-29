@@ -3817,17 +3817,23 @@ function updateTimerRing(remSec, totalSec) {
 
 function startMockTimer() {
   stopMockTimer();
-  const totalSec = Math.round(((currentData && currentData.endsAt) ? currentData.endsAt - now() : 0) / 1000);
-  _mockTimerInterval = setInterval(() => {
+  if (!currentData || !currentData.endsAt) return;
+
+  const endsAt   = currentData.endsAt;                           // ثابت من Firebase
+  const duration = currentData.duration || 20;                   // ثانية، من Firebase
+
+  function _tick() {
     if (!currentData || currentData.status !== 'live') { stopMockTimer(); return; }
-    const remMs  = Math.max(0, (currentData.endsAt || 0) - now());
-    // Math.floor يعطي نفس القيمة على شاشة المزايد والمشرف (لا فرق بين ceil وfloor)
-    const remSec = Math.floor(remMs / 1000);
-    updateTimerRing(remSec, currentData.duration || totalSec || 100);
+    // نعيد قراءة endsAt من currentData في كل دقة (تمديد الوقت يُحدِّث endsAt في Firebase)
+    const curEndsAt = currentData.endsAt || endsAt;
+    const remMs     = Math.max(0, curEndsAt - now());
+    const remSec    = Math.floor(remMs / 1000);
+    const totalSec  = currentData.duration || duration;
+    updateTimerRing(remSec, totalSec);
+
     if (remMs <= 0) {
       stopMockTimer();
-      // ── المزايد: يعرض الوقت فقط ولا يكتب إلى Firebase
-      // ── الأدمين فقط هو من يُوقف المزايدة رسمياً
+      // المشرف/المساعد فقط يُرسل أمر الإنهاء لـ Firebase
       if (isAdmin || isAssistant) {
         const isLastPlot = (window.currentIndex || 0) >= ((window.auctionSequence || []).length - 1);
         const endStatus  = isLastPlot ? 'dayend' : 'ended';
@@ -3839,16 +3845,29 @@ function startMockTimer() {
         if (_bp) _bp.disabled = true;
         playEndSound && playEndSound();
       } else {
-        // المزايد: يوقف المؤقت محلياً فقط ويعرض 0 — ينتظر Firebase
-        updateTimerRing(0, totalSec || 100);
+        // المزايد: يعرض 0 وينتظر Firebase لتغيير الحالة
+        updateTimerRing(0, currentData.duration || duration);
         playEndSound && playEndSound();
       }
+      return;
     }
-  }, 500);
+
+    // جدولة الدقة القادمة بحيث تُطلق **عند بداية الثانية التالية بالضبط**
+    // هذا يضمن أن كل الأجهزة تُظهر نفس الرقم في نفس اللحظة
+    const msToNextSec = (remMs % 1000) || 1000;
+    _mockTimerInterval = setTimeout(_tick, msToNextSec);
+  }
+
+  // ابدأ فوراً ثم زامن مع حدود الثواني
+  _tick();
 }
 
 function stopMockTimer() {
-  if (_mockTimerInterval) { clearInterval(_mockTimerInterval); _mockTimerInterval = null; }
+  if (_mockTimerInterval) {
+    clearTimeout(_mockTimerInterval);
+    clearInterval(_mockTimerInterval);
+    _mockTimerInterval = null;
+  }
 }
 
 // alias للكود القديم
@@ -4417,10 +4436,14 @@ function adminStartAuction() {
   unlockAudio();
   playStartSound();
 
+  // نحفظ duration وstartedAt وnow() المحلي للمشرف كمرجع
+  // كل جهاز يحسب endsAt من (startedAt + duration) بعد تصحيح serverOffset
+  const startedAt = now(); // وقت المشرف المصحَّح بـ serverOffset
   mockUpdateAuction({
     status: 'live', plot, minStep, extend: ext,
     currentBid: null, currentBidder: null, currentBidderPhone: null,
-    endsAt: now() + dur * 1000, bids: [], startedAt: Date.now(), closed: false,
+    endsAt: startedAt + dur * 1000,
+    duration: dur, startedAt, bids: [], closed: false,
     dayStarted: true, winnerSaved: false,
     currentIndex,  // نحفظ الفهرس الحالي في Firebase
   });
