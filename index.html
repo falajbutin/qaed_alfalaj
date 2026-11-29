@@ -914,16 +914,8 @@ select.field-input { cursor: pointer; }
 .btn-sm { padding: 9px 16px; font-size: 13px; width: auto; border-radius: var(--r-sm); }
 .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* ══════ THEME TOGGLE ══════ */
-.theme-toggle-btn {
-  width: 34px; height: 34px; border-radius: 50%;
-  border: 1.5px solid var(--border-md);
-  background: var(--surface2);
-  font-size: 16px; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  transition: .2s; flex-shrink: 0;
-}
-.theme-toggle-btn:active { transform: scale(.9); }
+/* ══════ THEME TOGGLE — محذوف (وضع نهاري ثابت) ══════ */
+.theme-toggle-btn { display: none !important; }
 
 /* ══════ BIDDER TOP BAR ══════ */
 .welcome-banner {
@@ -960,10 +952,6 @@ select.field-input { cursor: pointer; }
   color: #fff !important;
   border-color: rgba(255,255,255,0.28) !important;
   background: rgba(255,255,255,0.12) !important;
-}
-.bidder-top-bar .theme-toggle-btn {
-  background: rgba(255,255,255,0.12);
-  border-color: rgba(255,255,255,0.28);
 }
 
 /* ══════════════════════════════════════════
@@ -2482,7 +2470,6 @@ select.field-input { cursor: pointer; }
     </div>
     <!-- يسار (RTL): أزرار -->
     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;margin-right:8px">
-      <button class="theme-toggle-btn" id="bidder-theme-btn" onclick="toggleTheme()" title="تبديل الوضع" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.28);color:#fff;font-size:14px;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer">🌙</button>
       <span class="date-chip bidder-date-chip" id="today-date" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25);font-size:10px;padding:4px 8px;border-radius:16px;white-space:nowrap"></span>
       <button class="top-bar-action bidder-bar-action" onclick="bidderLogout()" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.28);color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:10px;cursor:pointer;white-space:nowrap">خروج</button>
     </div>
@@ -2662,7 +2649,6 @@ select.field-input { cursor: pointer; }
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px">
-      <button class="theme-toggle-btn" id="admin-theme-btn" onclick="toggleTheme()" title="تبديل الوضع">🌙</button>
       <span class="date-chip" id="admin-today-date"></span>
       <button class="top-bar-action" onclick="adminLogout()">خروج</button>
     </div>
@@ -3545,24 +3531,15 @@ function fmtDate(d) {
 /* ══════════════ SCREEN NAV ══════════════ */
 /* ══════════════ DARK / LIGHT THEME ══════════════ */
 function applyTheme(dark) {
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-  const icon = dark ? '☀️' : '🌙';
-  const btns = document.querySelectorAll('.theme-toggle-btn');
-  btns.forEach(b => b.textContent = icon);
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
+  /* الوضع النهاري ثابت دائماً — تجاهل أي طلب ليلي */
+  document.documentElement.setAttribute('data-theme', 'light');
+  localStorage.setItem('theme', 'light');
 }
-function toggleTheme() {
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  applyTheme(!isDark);
-}
+function toggleTheme() { /* معطّل */ }
 function initTheme() {
-  const saved = localStorage.getItem('theme');
-  if (saved) { applyTheme(saved === 'dark'); return; }
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(prefersDark);
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-    if (!localStorage.getItem('theme')) applyTheme(e.matches);
-  });
+  /* دائماً وضع نهاري — امسح أي إعداد قديم */
+  localStorage.removeItem('theme');
+  document.documentElement.setAttribute('data-theme', 'light');
 }
 
 function goScreen(id) {
