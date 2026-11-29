@@ -3596,205 +3596,188 @@ function recordAttendance(name, phone) {
 
 /* ══════════════ AUCTION LISTENER ══════════════ */
 function listenAuction() {
-  // Firebase listener يتم في doInitFirebase — هنا فقط render للحالة الحالية
-  if (window.listenAuction && window.listenAuction !== listenAuction) {
-    window.listenAuction(); return;
-  }
   currentData = mockState.auction;
   renderAuction(currentData);
 }
 
+/* ════════════════════════════════════════════════════════════════
+   RENDER AUCTION — قراءة فقط، لا تكتب إلى Firebase أبداً
+   تُستدعى من Firebase onValue على كل جهاز عند أي تغيير
+════════════════════════════════════════════════════════════════ */
 function renderAuction(data) {
-  _sync(); // تزامن المتغيرات المشتركة مع window
-  const isLive   = data && data.status === 'live';
-  const isEnded  = data && data.status === 'ended';
-  const isDayEnd = data && data.status === 'dayend';
+  /* ════ قراءة فقط — لا تكتب إلى Firebase أبداً ════ */
+  _sync();
+  if (!data) return;
 
-  // ── صوت بدء المزايدة ──
+  const st       = data.status || 'idle';
+  const isLive   = st === 'live';
+  const isEnded  = st === 'ended';
+  const isDayEnd = st === 'dayend';
+  const isReady  = st === 'ready';
+
+  /* ── صوت بدء المزايدة ── */
   if (isLive && window._lastAuctionStatus !== 'live') {
     playStartSound();
     if (navigator.vibrate) navigator.vibrate([100,80,100]);
   }
-  // ── صوت مزايدة جديدة ──
-  if (data && data.currentBid && data.currentBid !== window._lastBidPlayed) {
+  /* ── صوت مزايدة جديدة ── */
+  if (data.currentBid && data.currentBid !== window._lastBidPlayed) {
     window._lastBidPlayed = data.currentBid;
-    playBidSound();
-    if (!isPageVisible && navigator.vibrate) navigator.vibrate([200,100,200]);
-    else if (navigator.vibrate) navigator.vibrate(80);
+    if (isLive) {
+      playBidSound();
+      if (!isPageVisible && navigator.vibrate) navigator.vibrate([200,100,200]);
+      else if (navigator.vibrate) navigator.vibrate(80);
+    }
   }
-  window._lastAuctionStatus = data ? data.status : null;
+  window._lastAuctionStatus = st;
 
-  // ══ تحديث شاشة المزايد ══
-  const isReady  = data && data.status === 'ready';
-  const stateWait    = document.getElementById('b-state-wait');
-  const stateLive    = document.getElementById('b-state-live');
-  const stateDayEnd  = document.getElementById('b-state-dayend');
-  const actionArea   = document.getElementById('b-action-area');
+  /* ══════════════════════════════════════════════
+     شاشة المزايد
+  ══════════════════════════════════════════════ */
+  const elWait    = document.getElementById('b-state-wait');
+  const elLive    = document.getElementById('b-state-live');
+  const elDayEnd  = document.getElementById('b-state-dayend');
+  const elAction  = document.getElementById('b-action-area');
 
-  if (stateWait)   stateWait.style.display   = (!isLive && !isDayEnd) ? 'flex' : 'none';
-  if (stateLive)   stateLive.style.display   = isLive ? 'flex' : 'none';
-  if (stateDayEnd) stateDayEnd.style.display = isDayEnd ? 'flex' : 'none';
-  if (actionArea)  actionArea.style.display  = isLive ? 'block' : 'none';
+  _show(elLive,   isLive);
+  _show(elDayEnd, isDayEnd);
+  _show(elWait,   !isLive && !isDayEnd);
+  _show(elAction, isLive);
 
-  // إيقاف النبذة عند بدء المزايدة الفعلية
   if (isLive) { stopIntroSlides(''); stopIntroSlides('-end'); }
+  if (isDayEnd && !_introTimers['end']) startIntroSlides('-end');
+  if (!isDayEnd) stopIntroSlides('-end');
 
-  // ── أوضاع شاشة الانتظار ──
+  /* حالات شاشة الانتظار */
   if (!isLive && !isDayEnd) {
     const subBefore = document.getElementById('b-sub-before');
     const subReady  = document.getElementById('b-sub-ready');
     const subNext   = document.getElementById('b-sub-next');
     const subIdle   = document.getElementById('b-sub-idle');
-
-    // إخفاء الكل أولاً
-    if (subBefore) subBefore.style.display = 'none';
-    if (subReady)  subReady.style.display  = 'none';
-    if (subNext)   subNext.style.display   = 'none';
-    if (subIdle)   subIdle.style.display   = 'none';
+    _show(subBefore, false); _show(subReady, false);
+    _show(subNext,   false); _show(subIdle,  false);
 
     if (isReady) {
-      // وضع استعد — إيقاف النبذة
       stopIntroSlides('');
-      if (subReady) subReady.style.display = 'flex';
+      _show(subReady, true);
     } else if (isEnded) {
       stopIntroSlides('');
       if (data.isLastPlot) {
-        // آخر ربع انتهى بلا فائز → شاشة انتهاء المزايدة
-        const stateDayEndEl = document.getElementById('b-state-dayend');
-        const stateWaitEl   = document.getElementById('b-state-wait');
-        if (stateWaitEl)   stateWaitEl.style.display   = 'none';
-        if (stateDayEndEl) stateDayEndEl.style.display = 'flex';
+        _show(elWait,   false);
+        _show(elDayEnd, true);
         if (!_introTimers['end']) startIntroSlides('-end');
       } else {
-        // بعد انتهاء ربع — انتظر الربع التالي
-        if (subNext) subNext.style.display = 'flex';
+        _show(subNext, true);
       }
-    } else if (!data?.dayStarted) {
-      // لم يبدأ اليوم بعد — قبل الوقت → تشغيل النبذة
+    } else if (!data.dayStarted) {
       const timeEl = document.getElementById('b-start-time-display');
       if (timeEl) timeEl.textContent = auctionStartTimeStr || '—';
-      if (subBefore) {
-        subBefore.style.display = 'flex';
-        if (!_introTimers['before']) startIntroSlides('');
-      } else if (subIdle) subIdle.style.display = 'flex';
+      _show(subBefore, true);
+      if (!_introTimers['before']) startIntroSlides('');
     } else {
-      // اليوم بدأ لكن بين ربعين
       stopIntroSlides('');
-      if (subNext) subNext.style.display = 'flex';
+      _show(subNext, true);
     }
   }
 
-  // إدارة النبذة في حالة dayend
-  if (isDayEnd) {
-    if (!_introTimers['end']) startIntroSlides('-end');
-  } else {
-    stopIntroSlides('-end');
-  }
-
-  // بيانات المزايدة الجارية
+  /* بيانات المزايدة الجارية — شاشة المزايد */
   if (isLive) {
     const topBid = data.currentBid != null ? Number(data.currentBid).toFixed(3) : '—';
-    setText('b-plot-name',      data.plot || '—');
-    setText('b-top-bid-live',   topBid);
+    setText('b-plot-name',        data.plot || '—');
+    setText('b-top-bid-live',     topBid);
     setText('b-last-bidder-live', data.currentBidder || '—');
+    const minV   = Number(data.minStep) || 0;
     const minWrap = document.getElementById('b-min-wrap');
-    const minV    = Number(data.minStep)||0;
     if (minWrap) minWrap.style.display = minV ? 'block' : 'none';
     setText('b-min-live', minV ? '+' + minV.toFixed(3) + ' ر.ع' : '—');
-    // placeholder يُظهر الحد الأدنى المسموح
-    const minNext = (Number(data.currentBid)||Number(data.minBid)||0) + minV;
-    const bidderAmtEl = document.getElementById('bidder-amount');
-    if (bidderAmtEl) bidderAmtEl.placeholder = 'إضافة ر.ع';
-    const adminAmtEl = document.getElementById('admin-bid-amount');
-    if (adminAmtEl) adminAmtEl.placeholder = minV > 0 ? `إضافة (${minV.toFixed(3)}+) ر.ع` : 'مبلغ الإضافة';
-    // تحديث أزرار السريعة من القيم المحفوظة
     updateBidderQuickBtns();
   }
 
-  // ── لوحة المشرف ──
-  const topBid = data ? (data.currentBid != null ? Number(data.currentBid).toFixed(3) : '—') : '—';
-  setText('asp-bid', topBid);
-  setText('admin-last-bidder', data?.currentBidder || '—');
+  /* ══════════════════════════════════════════════
+     لوحة المشرف
+  ══════════════════════════════════════════════ */
+  const topBid = data.currentBid != null ? Number(data.currentBid).toFixed(3) : '—';
+  setText('asp-bid',          topBid);
+  setText('admin-last-bidder', data.currentBidder || '—');
   const aspPlotEl = document.getElementById('asp-plot');
-  if (aspPlotEl) aspPlotEl.textContent = (data && data.plot) ? data.plot : 'في انتظار المزايدة';
+  if (aspPlotEl) aspPlotEl.textContent = data.plot || 'في انتظار المزايدة';
+
   const aspStatus = document.getElementById('asp-status');
   if (aspStatus) {
-    aspStatus.textContent  = isLive ? '🔴 جارية' : (isEnded ? '✔️ انتهت' : '⏸ انتظار');
-    aspStatus.style.background = isLive ? 'rgba(239,68,68,.2)' : (isEnded ? 'rgba(16,185,129,.2)' : 'rgba(255,255,255,.1)');
-    aspStatus.style.color  = isLive ? '#fca5a5' : (isEnded ? '#6ee7b7' : 'rgba(255,255,255,.8)');
+    aspStatus.textContent       = isLive ? '🔴 جارية' : (isEnded ? '✔️ انتهت' : '⏸ انتظار');
+    aspStatus.style.background  = isLive ? 'rgba(239,68,68,.2)' : (isEnded ? 'rgba(16,185,129,.2)' : 'rgba(255,255,255,.1)');
+    aspStatus.style.color       = isLive ? '#fca5a5' : (isEnded ? '#6ee7b7' : 'rgba(255,255,255,.8)');
   }
   setHtml('admin-status-badge', isLive
     ? '<span class="status-pill pill-live"><span class="live-dot"></span>جارية الآن 🔴</span>'
     : isEnded ? '<span class="status-pill pill-ended">انتهت المزايدة ✔️</span>'
     : '<span class="status-pill pill-wait">في انتظار البدء</span>');
 
-  // ── أزرار البدء/الإيقاف (يُصلح حالتهما عند العودة أثناء المزايدة) ──
-  const _btnStart = document.getElementById('btn-start');
-  const _btnStop  = document.getElementById('btn-stop');
-  if (_btnStart && _btnStop) {
-    if (isLive) {
-      _btnStart.disabled = true;
-      _btnStop.disabled  = false;
-    } else if (isEnded || (data && data.status === 'ended')) {
-      _btnStart.disabled = false;
-      _btnStop.disabled  = true;
-    } else {
-      _btnStart.disabled = false;
-      _btnStop.disabled  = true;
-    }
+  /* أزرار البدء/الإيقاف */
+  const btnStart = document.getElementById('btn-start');
+  const btnStop  = document.getElementById('btn-stop');
+  if (btnStart && btnStop) {
+    btnStart.disabled = isLive;
+    btnStop.disabled  = !isLive;
   }
 
-  // ── مؤقت ──
-  if (isLive) {
-    if (data.endsAt && now() >= data.endsAt) {
-      // renderAuction لا تكتب إلى Firebase — المؤقت هو المسؤول عن الإنهاء
-      stopMockTimer();
-    } else {
-      // لا نُعيد تشغيل المؤقت إذا كان شغّالاً — يمنع إعادة البدء عند كل مزايدة
-      // نُعيده فقط إذا توقف أو تغيّر endsAt (تمديد الوقت)
-      if (!_mockTimerInterval || _lastEndsAt !== data.endsAt) {
-        _lastEndsAt = data.endsAt;
-        startMockTimer();
-      }
-    }
-  } else {
-    stopMockTimer();
-    setText('b-timer-num', '--');
-    setText('admin-timer', isEnded ? '00' : '--');
-  }
-
+  /* زر مزايدة المزايد */
   const bidBtn = document.getElementById('bid-submit-btn');
   if (bidBtn) bidBtn.disabled = !isLive;
 
-  // ── الفائز ──
-  if (isEnded && data.currentBidder && !data.winnerSaved) {
-    showWinner(data, 'bidder-winner', 'w-name', 'w-phone', 'w-amt');
-    // modal المشرف: نفتحه فقط إذا لم يكن مفتوحاً ولم يتم الحفظ — لا نغلقه تلقائياً
-    const wModal = document.getElementById('modal-winner');
-    if (wModal && !wModal.classList.contains('open')) {
-      showWinner(data, 'admin-winner', 'aw-name', 'aw-phone', 'aw-amt');
+  /* ══════════════════════════════════════════════
+     المؤقت — يُشغَّل/يُوقَّف هنا، لا يكتب Firebase
+  ══════════════════════════════════════════════ */
+  if (isLive) {
+    if (data.endsAt && now() >= data.endsAt) {
+      /* الوقت انتهى — المؤقت سيتولى الكتابة إذا كان جهاز المشرف */
+      stopMockTimer();
+    } else if (!_mockTimerInterval || _lastEndsAt !== data.endsAt) {
+      /* تشغيل أو إعادة تشغيل عند تغيير endsAt (تمديد) فقط */
+      _lastEndsAt = data.endsAt;
+      startMockTimer();
     }
   } else {
+    stopMockTimer();
+    setText('b-timer-num',  '--');
+    setText('admin-timer',  isEnded ? '00' : '--');
+  }
+
+  /* ══════════════════════════════════════════════
+     نافذة الفائز
+  ══════════════════════════════════════════════ */
+  if (isEnded && data.currentBidder && !data.winnerSaved) {
+    /* شاشة المزايد — تُفتح مرة واحدة */
+    showWinner(data, 'bidder-winner', 'w-name', 'w-phone', 'w-amt');
+    /* نافذة المشرف — تُفتح مرة واحدة فقط */
+    showWinner(data, 'admin-winner',  'aw-name', 'aw-phone', 'aw-amt');
+  } else {
     hideWinner('bidder-winner');
-    // modal المشرف: لا نغلقه من renderAuction — يُغلق يدوياً فقط
-    // (إلا إذا تغيّرت الحالة لـ live أو idle أو ready — أي بدأت مزايدة جديدة)
-    if (isLive || (!isEnded && !isDayEnd && data && data.status !== 'ended')) {
+    /* نافذة المشرف: تُغلق تلقائياً فقط عند بدء مزايدة جديدة (live) */
+    if (isLive) {
       const wModal = document.getElementById('modal-winner');
       if (wModal && wModal.classList.contains('open')) closeModal('modal-winner');
     }
   }
 }
 
+/* مساعد: إظهار/إخفاء عنصر */
+function _show(el, visible) {
+  if (el) el.style.display = visible ? (el.dataset.flex ? 'flex' : 'flex') : 'none';
+}
+
 function updateBidderQuickBtns() {
-  // استخدام نفس الـ key الموحّد demo_quickBids
+  /* تحديث أزرار المزايدة السريعة من localStorage */
   const saved = JSON.parse(localStorage.getItem('demo_quickBids') || 'null');
-  const vals  = saved ? [Number(saved.b1)||0.4, Number(saved.b2)||0.3, Number(saved.b3)||0.2] : [0.4, 0.3, 0.2];
-  ['b-qb1','b-qb2','b-qb3'].forEach((id, i) => {
+  const vals  = saved
+    ? [Number(saved.b1)||0.4, Number(saved.b2)||0.3, Number(saved.b3)||0.2]
+    : [0.4, 0.3, 0.2];
+  ['b-qb1','b-qb2','b-qb3'].forEach((id, idx) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.dataset.val  = vals[i];
-    btn.textContent  = '+' + vals[i];
-    btn.onclick = () => { unlockAudio(); quickBid(vals[i]); };
+    btn.dataset.val = vals[idx];
+    btn.textContent = '+' + vals[idx];
+    btn.onclick     = () => { unlockAudio(); quickBid(vals[idx]); };
   });
 }
 
@@ -3824,41 +3807,56 @@ function updateTimerRing(remSec, totalSec) {
 }
 
 function startMockTimer() {
+  /* ════ المؤقت الوحيد في التطبيق ════
+     - يُشغَّل من renderAuction فقط عند تغيُّر endsAt
+     - يكتب إلى Firebase عند انتهاء الوقت — فقط على جهاز المشرف/المساعد
+     - المزايد: يعرض الوقت فقط ولا يكتب شيئاً
+  */
   stopMockTimer();
   if (!currentData || !currentData.endsAt) return;
 
-  const duration = currentData.duration || 20;
+  const snap_duration = currentData.duration || 20; // snapshot عند بدء المؤقت
 
   _mockTimerInterval = setInterval(() => {
-    if (!currentData || currentData.status !== 'live') { stopMockTimer(); return; }
-    const curEndsAt = currentData.endsAt; // يتحدث تلقائياً عند التمديد
-    const remMs     = Math.max(0, curEndsAt - now());
-    const remSec    = Math.floor(remMs / 1000);
-    updateTimerRing(remSec, currentData.duration || duration);
+    /* تحقق من الحالة عند كل دورة */
+    if (!currentData || currentData.status !== 'live') {
+      stopMockTimer(); return;
+    }
+
+    const remMs  = Math.max(0, currentData.endsAt - now());
+    const remSec = Math.floor(remMs / 1000);
+    updateTimerRing(remSec, currentData.duration || snap_duration);
 
     if (remMs <= 0) {
+      /* انتهى الوقت */
       stopMockTimer();
       if (isAdmin || isAssistant) {
+        /* ── كتابة انتهاء المزايدة — جهاز المشرف/المساعد فقط ── */
+        _sync();
         const isLastPlot = (window.currentIndex || 0) >= ((window.auctionSequence || []).length - 1);
         const endStatus  = isLastPlot ? 'dayend' : 'ended';
-        mockUpdateAuction({ status: endStatus, closed: true,
-                            isLastPlot, currentIndex: window.currentIndex || 0 });
+        mockUpdateAuction({
+          status: endStatus,
+          closed: true,
+          isLastPlot,
+          currentIndex: window.currentIndex || 0,
+        });
         const _bs = document.getElementById('btn-start');
         const _bp = document.getElementById('btn-stop');
         if (_bs) _bs.disabled = false;
         if (_bp) _bp.disabled = true;
-        playEndSound && playEndSound();
       } else {
-        updateTimerRing(0, currentData.duration || duration);
-        playEndSound && playEndSound();
+        /* ── جهاز المزايد: عرض 00 فقط ── */
+        updateTimerRing(0, currentData.duration || snap_duration);
       }
+      if (typeof playEndSound === 'function') playEndSound();
     }
   }, 500);
 }
 
 function stopMockTimer() {
+  /* وقف المؤقت وإلغاء حارس _lastEndsAt */
   if (_mockTimerInterval) {
-    clearTimeout(_mockTimerInterval);
     clearInterval(_mockTimerInterval);
     _mockTimerInterval = null;
   }
@@ -3880,8 +3878,10 @@ function showWinner(data, wrapId, nameId, phoneId, amtId) {
     setText('aw-name',  data.currentBidder      || '—');
     setText('aw-phone', data.currentBidderPhone || '—');
     setText('aw-amt',   data.currentBid != null ? Number(data.currentBid).toFixed(3) : '—');
-    if (!document.getElementById('modal-winner').classList.contains('open'))
+    if (!document.getElementById('modal-winner').classList.contains('open')) {
+      window._winnerSaving = false; // إعادة تهيئة الحراسة عند كل فتح جديد
       openModal('modal-winner');
+    }
   }
 
   if (wrapId === 'bidder-winner' && !window._bidderWinnerShown) {
@@ -4219,48 +4219,85 @@ function verifyEnteredCode() {
 }
 
 /* ══════════════ QUICK BID ══════════════ */
+/* ══════════════════════════════════════════════
+   أزرار المزايد الثلاثة — 3 حقول فقط تُكتَب
+══════════════════════════════════════════════ */
+
 function quickBid(plus) {
+  /* زر المزايدة السريعة (+X) — يضيف plus على المبلغ الحالي */
   _sync();
-  if (!currentData || currentData.status !== 'live') { showToast('المزايدة غير نشطة', 'error'); return; }
-  const cur   = Number(currentData.currentBid) || Number(currentData.minBid) || 0;
-  const name  = loggedName  || document.getElementById('bidder-name').value.trim();
-  const phone = loggedPhone || document.getElementById('bidder-phone').value.trim();
+  if (!currentData || currentData.status !== 'live') {
+    showToast('المزايدة غير نشطة', 'error'); return;
+  }
+  const name  = loggedName  || document.getElementById('bidder-name')?.value.trim();
+  const phone = loggedPhone || document.getElementById('bidder-phone')?.value.trim();
   if (!name || !phone) { showToast('يرجى تسجيل الدخول أولاً', 'error'); return; }
-  if (currentData.currentBidderPhone === phone) { showToast('أنت صاحب أعلى مزايدة حالياً 🏆', 'warn'); return; }
+  if (currentData.currentBidderPhone === phone) {
+    showToast('أنت صاحب أعلى مزايدة حالياً 🏆', 'warn'); return;
+  }
+  const cur = Number(currentData.currentBid) || Number(currentData.minBid) || 0;
   doPlaceBid(cur + plus, name, phone);
 }
 
-/* ══════════════ SUBMIT BID ══════════════ */
 function submitBid() {
+  /* زر المبلغ اليدوي — المزايد يدخل إضافة يدوياً */
   _sync();
-  if (!currentData || currentData.status !== 'live') { showToast('المزايدة غير نشطة', 'error'); return; }
-  const added = parseFloat(document.getElementById('bidder-amount').value);
-  const name  = loggedName  || document.getElementById('bidder-name').value.trim();
-  const phone = loggedPhone || document.getElementById('bidder-phone').value.trim();
+  if (!currentData || currentData.status !== 'live') {
+    showToast('المزايدة غير نشطة', 'error'); return;
+  }
+  const name  = loggedName  || document.getElementById('bidder-name')?.value.trim();
+  const phone = loggedPhone || document.getElementById('bidder-phone')?.value.trim();
   if (!name || !phone) { showToast('يرجى تسجيل الدخول', 'error'); return; }
-  if (isNaN(added) || added <= 0) { showToast('أدخل مبلغ الإضافة', 'error'); return; }
-  if (currentData.currentBidderPhone === phone) { showToast('أنت صاحب أعلى مزايدة حالياً 🏆', 'warn'); return; }
-  const curBid  = Number(currentData.currentBid) || Number(currentData.minBid) || 0;
+
+  const added   = parseFloat(document.getElementById('bidder-amount')?.value);
   const minStep = Number(currentData.minStep) || 0;
-  if (added < minStep) {
+  if (isNaN(added) || added <= 0) { showToast('أدخل مبلغ الإضافة', 'error'); return; }
+  if (minStep > 0 && added < minStep) {
     showToast(`الإضافة لا تقل عن: ${minStep.toFixed(3)} ر.ع`, 'error'); return;
   }
+  if (currentData.currentBidderPhone === phone) {
+    showToast('أنت صاحب أعلى مزايدة حالياً 🏆', 'warn'); return;
+  }
+  const curBid = Number(currentData.currentBid) || Number(currentData.minBid) || 0;
   doPlaceBid(curBid + added, name, phone);
 }
 
-/* ══════════════ PLACE BID ══════════════ */
 function doPlaceBid(amount, name, phone) {
+  /* ════ نقطة المزايدة المركزية ════
+     المزايد يكتب 3 حقول فقط: currentBid + currentBidder + currentBidderPhone
+     لا يمس endsAt أو status أو أي حقل آخر إطلاقاً
+  */
   _sync();
-  if (Date.now() - (window.lastBidTime||0) < 1500) { showToast('انتظر قليلاً...', 'warn'); return; }
+
+  /* حماية من الضغط المتكرر (1.5 ثانية) */
+  if (Date.now() - (window.lastBidTime || 0) < 1500) {
+    showToast('انتظر قليلاً...', 'warn'); return;
+  }
   window.lastBidTime = Date.now();
+
   const cur = mockState.auction;
-  if (!cur || cur.status !== 'live') { showToast('المزايدة غير نشطة', 'error'); return; }
-  const safeNow = now();
-  if (cur.endsAt && safeNow >= cur.endsAt) { showToast('انتهى وقت المزايدة، انتظر إعلان النتيجة', 'warn'); return; }
-  const minPrice = (Number(cur.currentBid)||Number(cur.minBid)||0) + (Number(cur.minStep)||0.2);
-  if (amount < minPrice) { showToast(`أقل مبلغ مسموح: ${minPrice.toFixed(3)} ر.ع`, 'error'); return; }
-  // المزايد يكتب فقط: المبلغ والاسم والرقم — لا يلمس endsAt إطلاقاً
-  mockUpdateAuction({ currentBid: amount, currentBidder: name, currentBidderPhone: phone });
+  if (!cur || cur.status !== 'live') {
+    showToast('المزايدة غير نشطة', 'error'); return;
+  }
+
+  /* التحقق من الوقت */
+  if (cur.endsAt && now() >= cur.endsAt) {
+    showToast('انتهى وقت المزايدة، انتظر إعلان النتيجة', 'warn'); return;
+  }
+
+  /* التحقق من الحد الأدنى */
+  const minPrice = (Number(cur.currentBid) || Number(cur.minBid) || 0)
+                 + (Number(cur.minStep)  || 0.2);
+  if (amount < minPrice) {
+    showToast(`أقل مبلغ مسموح: ${minPrice.toFixed(3)} ر.ع`, 'error'); return;
+  }
+
+  /* ── الكتابة الوحيدة للمزايد: 3 حقول — لا endsAt، لا status ── */
+  mockUpdateAuction({
+    currentBid:         amount,
+    currentBidder:      name,
+    currentBidderPhone: phone,
+  });
   showToast(`✅ تمت مزايدتك: ${amount.toFixed(3)} ر.ع`, 'success');
   playBidSound();
 }
@@ -4374,14 +4411,26 @@ function adminTab(tab) {
 
 /* ══════════════ ADMIN AUCTION CONTROL — MOCK ══════════════ */
 function mockUpdateAuction(update) {
+  /* ════ نقطة الكتابة المركزية ════
+     - تكتب إلى Firebase auction/ path
+     - Firebase listener (listenAuction) سيستدعي renderAuction على كل الأجهزة
+     - تحديث محلي فوري للاستجابة السريعة على جهاز الكاتب
+  */
   _sync();
-  // إذا كان window.mockUpdateAuction (Firebase) موجوداً، استخدمه
-  if (window.mockUpdateAuction && window.mockUpdateAuction !== mockUpdateAuction) {
-    window.mockUpdateAuction(update); return;
-  }
+  // تحديث محلي فوري (optimistic update)
   Object.assign(mockState.auction, update);
   currentData = mockState.auction;
-  renderAuction(currentData);
+
+  // كتابة Firebase — تُطلِق الـ listener على كل الأجهزة
+  if (window._fbUpdate) {
+    window._fbUpdate('auction', update).catch(err => {
+      console.error('mockUpdateAuction Firebase error:', err);
+      showToast('خطأ في الاتصال بالخادم', 'error');
+    });
+  } else {
+    // وضع بلا Firebase (تطوير محلي)
+    renderAuction(currentData);
+  }
 }
 
 function adminStartAuction() {
@@ -4433,18 +4482,23 @@ function adminStartAuction() {
   // كل جهاز يحسب endsAt من (startedAt + duration) بعد تصحيح serverOffset
   const startedAt = now(); // وقت المشرف المصحَّح بـ serverOffset
   mockUpdateAuction({
-    status: 'live', plot, minStep, extend: ext,
-    currentBid: null, currentBidder: null, currentBidderPhone: null,
-    endsAt: startedAt + dur * 1000,
-    duration: dur, startedAt, bids: [], closed: false,
-    dayStarted: true, winnerSaved: false,
-    currentIndex,  // نحفظ الفهرس الحالي في Firebase
+    status:    'live',
+    plot,
+    minStep,
+    extend:    ext,
+    currentBid:         null,
+    currentBidder:      null,
+    currentBidderPhone: null,
+    endsAt:    startedAt + dur * 1000,  // ← الكتابة الوحيدة لـ endsAt هنا
+    duration:  dur,
+    startedAt,
+    bids:      [],
+    closed:    false,
+    dayStarted:  true,
+    winnerSaved: false,
+    currentIndex,
   });
-  const _bs1 = document.getElementById('btn-start');
-  const _bp1 = document.getElementById('btn-stop');
-  if (_bs1) _bs1.disabled = true;
-  if (_bp1) _bp1.disabled = false;
-  startMockTimer();
+  /* المؤقت سيبدأ تلقائياً من renderAuction عند تغيُّر endsAt */
   showToast(`✅ بدأت المزايدة على "${plot}"`, 'success');
 }
 
@@ -4484,12 +4538,9 @@ function saveWinnerAndNotify() {
     showToast('لا يوجد فائز لحفظه', 'error'); return;
   }
 
-  // ── حماية من التكرار: تعطيل زر الحفظ فور الضغط ──
-  const saveBtn = document.querySelector('#modal-winner .btn-sage');
-  if (saveBtn) {
-    if (saveBtn.disabled) return; // تم الضغط مسبقاً
-    saveBtn.disabled = true;
-  }
+  // ── حماية من التكرار باستخدام متغير حراسة (لا تلمس DOM) ──
+  if (window._winnerSaving) return;
+  window._winnerSaving = true;
 
   // ── إغلاق النافذة فوراً قبل أي شيء آخر ──
   closeModal('modal-winner');
@@ -4547,8 +4598,12 @@ function adminResetAuction() {
 }
 
 function adminAddTime() {
-  if (!currentData || currentData.status !== 'live') return;
+  /* تمديد الوقت — الكتابة الثانية الوحيدة المسموحة لـ endsAt */
+  if (!currentData || currentData.status !== 'live') {
+    showToast('المزايدة ليست جارية', 'warn'); return;
+  }
   const ext = parseInt(document.getElementById('a-extend').value) || 30;
+  if (ext <= 0) { showToast('أدخل مدة صالحة', 'error'); return; }
   mockUpdateAuction({ endsAt: (currentData.endsAt || now()) + ext * 1000 });
   showToast(`⏱ تمديد ${ext} ثانية`, 'success');
 }
