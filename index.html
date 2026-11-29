@@ -497,53 +497,162 @@ window._assistantPerms   = { ..._assistantPerms };  // مشاركة القيم �
 
 /* ══════ DARK MODE ══════ */
 [data-theme="dark"] {
-  --ivory:        #1a1f1b;
-  --ivory-deep:   #141918;
-  --ivory-border: #2a3330;
-  --parchment:    #1e2520;
+  /* ── الخلفيات — رمادي مائل للزيتوني (مريح للعين) ── */
+  --ivory:        #252d2a;
+  --ivory-deep:   #1e2622;
+  --ivory-border: #38473f;
+  --parchment:    #2a3430;
 
-  --sage:         #8ecfc8;
-  --sage-mid:     #72b8ae;
-  --sage-lt:      #5aa59a;
-  --sage-pale:    #1a3230;
-  --sage-ghost:   #142826;
+  /* ── الألوان الرئيسية — تيل/أخضر مائي فاتح ── */
+  --sage:         #7ecec6;
+  --sage-mid:     #62b8ae;
+  --sage-lt:      #4aa59a;
+  --sage-pale:    #2a4440;   /* خلفية بطاقات خفيفة — ليست سوداء */
+  --sage-ghost:   #223830;   /* خلفية أقسام — ليست سوداء */
 
+  /* ── ذهبي ── */
   --gold:         #e8c97a;
-  --gold-lt:      #c9a040;
-  --gold-pale:    #2a2415;
+  --gold-lt:      #d4a845;
+  --gold-pale:    #3a3018;
 
-  --water:        #8fa0b0;
-  --water-lt:     #b0c0cc;
-  --water-pale:   #1e2530;
-  --water-mid:    #7a90a0;
+  /* ── مائي ── */
+  --water:        #7ab8c8;
+  --water-lt:     #9eccd8;
+  --water-pale:   #223040;
+  --water-mid:    #62a0b0;
 
+  /* ── Hero ── */
   --hero-bg1:     #5aa59a;
   --hero-bg2:     #4a9288;
   --hero-bg3:     #3a7f74;
 
-  --text:         #e8ede9;
-  --text-mid:     #b0c8b8;
-  --text-muted:   #6a8a72;
-  --white:        #1a1f1b;
+  /* ── النصوص — فاتحة وواضحة ── */
+  --text:         #dde8e2;
+  --text-mid:     #a8c4b4;
+  --text-muted:   #728a7a;
+  --white:        #2a3430;   /* "أبيض" في الوضع الليلي = رمادي داكن دافئ */
 
-  --surface:      #1e2520;
-  --surface2:     #242b25;
-  --border:       rgba(122,184,144,0.10);
-  --border-md:    rgba(122,184,144,0.18);
+  /* ── السطوح — رمادي-زيتوني متوسط ── */
+  --surface:      #2a3430;
+  --surface2:     #303d38;
 
-  --sh-sm: 0 2px 10px rgba(0,0,0,0.25);
-  --sh:    0 6px 24px rgba(0,0,0,0.35);
-  --sh-lg: 0 12px 48px rgba(0,0,0,0.45);
-  --sh-xl: 0 24px 64px rgba(0,0,0,0.55);
+  /* ── الحدود ── */
+  --border:       rgba(126,206,198,0.12);
+  --border-md:    rgba(126,206,198,0.22);
 
-  /* ── حقول الإدخال (وضع ليلي) ── */
-  --input-bg:          #2c3830;
-  --input-bg-focus:    #344038;
-  --input-text:        #e8ede9;
-  --input-placeholder: #7a9a82;
-  --input-border:      rgba(122,184,144,0.30);
-  --input-border-focus:rgba(122,184,144,0.70);
+  /* ── الظلال ── */
+  --sh-sm: 0 2px 10px rgba(0,0,0,0.30);
+  --sh:    0 6px 24px rgba(0,0,0,0.40);
+  --sh-lg: 0 12px 48px rgba(0,0,0,0.50);
+  --sh-xl: 0 24px 64px rgba(0,0,0,0.60);
+
+  /* ── حقول الإدخال (وضع ليلي) — فاتحة كافية للقراءة ── */
+  --input-bg:          #354540;
+  --input-bg-focus:    #3d5048;
+  --input-text:        #dde8e2;
+  --input-placeholder: #7a9a86;
+  --input-border:      rgba(126,206,198,0.35);
+  --input-border-focus:rgba(126,206,198,0.75);
 }
+
+/* ══════════════════════════════════════════
+   DARK MODE — تصحيح الأزرار والجداول والبطاقات
+   لضمان وضوح النص في جميع العناصر
+══════════════════════════════════════════ */
+
+/* الأزرار في الوضع الليلي */
+[data-theme="dark"] .btn-sage {
+  background: linear-gradient(135deg, #5abdb4 0%, #42a098 100%);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(90,189,180,0.30);
+}
+[data-theme="dark"] .btn-water {
+  background: linear-gradient(135deg, #5aaac0 0%, #4290a8 100%);
+  color: #fff;
+}
+[data-theme="dark"] .btn-gold {
+  background: linear-gradient(135deg, #e8c060 0%, #d0a040 100%);
+  color: #1e2822;
+}
+[data-theme="dark"] .btn-red {
+  background: linear-gradient(135deg, #e05040 0%, #c83830 100%);
+  color: #fff;
+}
+[data-theme="dark"] .btn-ghost {
+  background: #354540;
+  border-color: rgba(126,206,198,0.30);
+  color: var(--text-mid);
+}
+[data-theme="dark"] .btn-ghost:active { background: #3d5048; }
+
+/* رأس جداول المالية */
+[data-theme="dark"] .fin-table th {
+  background: #2a4440;
+  color: #7ecec6;
+}
+[data-theme="dark"] .fin-table td { color: var(--text); }
+[data-theme="dark"] .fin-table tr:hover td { background: #303d38; }
+
+/* البطاقات والأقسام التي تستخدم sage-ghost/sage-pale */
+[data-theme="dark"] .quick-btn,
+[data-theme="dark"] [style*="sage-ghost"],
+[data-theme="dark"] [style*="sage-pale"] {
+  color: var(--text) !important;
+}
+
+/* admin screen في الوضع الليلي */
+[data-theme="dark"] #screen-admin {
+  background: var(--ivory);
+}
+[data-theme="dark"] #screen-admin .btn-sage {
+  background: linear-gradient(135deg, #5abdb4, #42a098);
+  color: #fff;
+}
+[data-theme="dark"] #screen-admin .btn-gold {
+  background: linear-gradient(135deg, #e8c060, #d0a040);
+  color: #1e2822;
+}
+[data-theme="dark"] #screen-admin .btn-water {
+  background: linear-gradient(135deg, #5aaac0, #4290a8);
+  color: #fff;
+}
+[data-theme="dark"] #screen-admin .btn-ghost {
+  background: #354540;
+  border-color: rgba(126,206,198,0.30);
+  color: var(--text-mid);
+}
+[data-theme="dark"] #screen-admin .scroll-area {
+  background: #252d2a;
+}
+
+/* رصيد المزايدة وبطاقات الملخص */
+[data-theme="dark"] .fin-summary {
+  background: #2a4440;
+  color: #7ecec6;
+  border-color: rgba(126,206,198,0.20);
+}
+
+/* أزرار المبالغ السريعة */
+[data-theme="dark"] .quick-btn {
+  background: #2a4440;
+  color: #7ecec6;
+  border-color: rgba(126,206,198,0.25);
+}
+[data-theme="dark"] .quick-btn:active { background: #354d48; }
+
+/* بطاقات الحضور والسجل */
+[data-theme="dark"] .att-live {
+  background: #2a4440;
+  color: #7ecec6;
+}
+[data-theme="dark"] .hist-item {
+  background: #2a3430;
+  border-color: rgba(126,206,198,0.12);
+}
+
+/* نص الشريط السفلي (tab bar) */
+[data-theme="dark"] .tab-label { color: var(--text-muted); }
+[data-theme="dark"] .tab-item.active .tab-label { color: var(--sage); }
 
 *, *::before, *::after {
   box-sizing: border-box; margin: 0; padding: 0;
@@ -1373,8 +1482,10 @@ select.field-input { cursor: pointer; }
   background: var(--sage-ghost); padding: 10px 8px;
   font-weight: 800; color: var(--sage); text-align: center;
   font-size: 11px; letter-spacing: .2px;
+  /* ضمان وضوح النص في كلا الوضعين */
+  color: var(--sage) !important;
 }
-.fin-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: center; }
+.fin-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: center; color: var(--text); }
 .fin-table tr:last-child td { border-bottom: none; }
 .fin-table tr:hover td { background: var(--surface2); }
 .fin-paid-input {
@@ -1624,30 +1735,34 @@ select.field-input { cursor: pointer; }
 
 /* ── أزرار المشرف أكثر حيوية ── */
 #screen-admin .btn-sage {
-  background: linear-gradient(135deg, #3a8278, #2d6b62);
-  box-shadow: 0 4px 14px rgba(58,130,120,0.38);
+  background: linear-gradient(135deg, #4a9e96, #3a8278);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(58,130,120,0.35);
 }
 #screen-admin .btn-sage:active { transform: scale(.97); }
 
 #screen-admin .btn-red {
-  background: linear-gradient(135deg, #c0392b, #a93226);
-  box-shadow: 0 4px 14px rgba(192,57,43,0.35);
+  background: linear-gradient(135deg, #d04535, #b83025);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(192,57,43,0.32);
 }
 #screen-admin .btn-gold {
-  background: linear-gradient(135deg, #d4a017, #b8860b);
-  box-shadow: 0 4px 14px rgba(212,160,23,0.35);
+  background: linear-gradient(135deg, #e8b828, #c89a18);
+  color: #1e2822;
+  box-shadow: 0 4px 14px rgba(212,160,23,0.32);
 }
 #screen-admin .btn-water {
-  background: linear-gradient(135deg, #4a9288, #3a8278);
-  box-shadow: 0 4px 14px rgba(58,130,120,0.35);
+  background: linear-gradient(135deg, #5aa8c0, #4290a8);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(58,130,120,0.32);
 }
 #screen-admin .btn-ghost {
-  background: #f0f8f7;
-  border: 1.5px solid #b0d8d4;
-  color: #2a6b62;
+  background: var(--input-bg);
+  border: 1.5px solid var(--input-border);
+  color: var(--text-mid);
 }
 #screen-admin .btn-ghost:active {
-  background: #e0f4f2;
+  background: var(--input-bg-focus);
 }
 
 /* ── حقول الإدخال (admin) ── */
