@@ -1792,29 +1792,22 @@ select.field-input { cursor: pointer; }
   flex: 1;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden;
   padding: 0;
   min-height: 0;
 }
-/* منطقة الحالة (أعلى - الربع + المبلغ + المؤقت) */
+/* منطقة الحالة — تملأ المساحة المتبقية */
 .b-state-area {
   background: linear-gradient(160deg, var(--hero-bg1) 0%, var(--hero-bg2) 60%, var(--hero-bg3) 100%);
   flex: 1;
-  min-height: 260px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px 20px 24px;
+  padding: 16px 20px calc(16px + 60px);
   position: relative;
   overflow: hidden;
-}
-/* عند المزايدة الجارية */
-#b-state-live {
-  width: 100%;
-  justify-content: center;
-  padding: 4px 0;
 }
 .b-state-area::before {
   content:''; position:absolute; top:-60px; left:-40px;
@@ -1944,10 +1937,9 @@ select.field-input { cursor: pointer; }
 /* منطقة الأزرار (أسفل) */
 .b-action-area {
   background: var(--white);
-  padding: 12px 16px 16px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-lt);
   flex-shrink: 0;
-  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 }
 /* Modal فائز للمزايد */
 #modal-bidder-winner .modal-box {
@@ -2594,43 +2586,47 @@ select.field-input { cursor: pointer; }
     </div>
 
     <!-- منطقة الأزرار (تظهر فقط عند المزايدة الجارية) -->
-    <div class="b-action-area" id="b-action-area" style="display:none;padding:0 4px">
-      <!-- عنوان زيادة سريعة -->
-      <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:10px">
-        <span style="font-size:15px;font-weight:800;color:var(--text)">زيادة سريعة</span>
-        <span style="font-size:18px">⚡</span>
+    <div class="b-action-area" id="b-action-area" style="display:none">
+
+      <!-- السطر 1: عنوان + 3 أزرار زيادة سريعة -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;width:100%">
+        <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:2px">
+          <span style="font-size:18px">⚡</span>
+          <span style="font-size:10px;font-weight:800;color:var(--text-mid);white-space:nowrap">زيادة سريعة</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex:1">
+          <button class="quick-btn" id="b-qb1"
+            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb1').dataset.val||0.4))"
+            data-val="0.4"
+            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
+                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.4</button>
+          <button class="quick-btn" id="b-qb2"
+            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb2').dataset.val||0.3))"
+            data-val="0.3"
+            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
+                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.3</button>
+          <button class="quick-btn" id="b-qb3"
+            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb3').dataset.val||0.2))"
+            data-val="0.2"
+            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
+                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.2</button>
+        </div>
       </div>
-      <!-- أزرار الزيادة السريعة -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
-        <button class="quick-btn" id="b-qb1"
-          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb1').dataset.val||0.4))"
-          data-val="0.4"
-          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
-                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.4</button>
-        <button class="quick-btn" id="b-qb2"
-          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb2').dataset.val||0.3))"
-          data-val="0.3"
-          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
-                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.3</button>
-        <button class="quick-btn" id="b-qb3"
-          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb3').dataset.val||0.2))"
-          data-val="0.2"
-          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
-                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.2</button>
-      </div>
+
       <!-- فاصل -->
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
-        <div style="flex:1;height:1px;background:var(--border)"></div>
-        <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">أو أدخل مبلغاً مخصصاً</span>
-        <div style="flex:1;height:1px;background:var(--border)"></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="flex:1;height:1px;background:var(--border-lt)"></div>
+        <span style="font-size:11px;color:var(--text-mid);white-space:nowrap">أو أدخل مبلغاً مخصصاً</span>
+        <div style="flex:1;height:1px;background:var(--border-lt)"></div>
       </div>
-      <!-- حقل الإدخال المخصص -->
+
+      <!-- السطر 2: حقل الإدخال -->
       <input class="field-input" id="bidder-amount" type="number" dir="ltr"
         placeholder="إضافة ر.ع"
         min="0" step="0.001"
         style="width:100%;text-align:center;font-weight:700;font-size:17px;
-               border-color:rgba(58,107,74,.2);margin:0 0 12px 0;height:54px;
-               border-radius:16px;box-sizing:border-box;--ph-color:rgba(180,180,180,0.5)">
+               height:50px;border-radius:14px;box-sizing:border-box;
+               margin-bottom:10px;display:block">
       <!-- زر مزايدة الآن -->
       <button class="btn btn-bid-submit" id="bid-submit-btn"
         onclick="unlockAudio();submitBid()" disabled
@@ -7008,62 +7004,116 @@ function exportAnnualPDF(year) {
 }
 
 function _buildAndPrintAnnualPDF(year) {
-  const rows = (annualAllYears[year]||[]).sort((a,b) => b.dateKey.localeCompare(a.dateKey));
-  if (!rows.length) { showToast('لا توجد بيانات لهذه السنة', 'warn'); return; }
-  const yearTotal = rows.reduce((s,r) => s + r.total, 0);
+  const rows = (annualAllYears[year] || []).sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+  if (!rows.length) {
+    showToast('لا توجد بيانات لهذه السنة', 'warn');
+    return;
+  }
+  const yearTotal = rows.reduce((s, r) => s + r.total, 0);
 
-  const rowsHtml = rows.map(r =>
-    `<tr>
-      <td style="padding:9px 10px;border:1px solid #eee">
-        ${new Date(r.dateKey+'T12:00:00').toLocaleDateString('ar-OM',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}
-      </td>
-      <td style="padding:9px 10px;border:1px solid #eee;font-weight:800;color:#3a6b4a">
-        ${Number(r.total).toFixed(3)} ر.ع
-      </td>
-    </tr>`
-  ).join('');
+  // توزيع الصفوف على الصفحات لضمان عدم قص الصفوف وتكرار رؤوس الأعمدة
+  const FIRST_PAGE_ROWS = 22; // عدد الصفوف في الصفحة الأولى (مع العنوان والترويسة)
+  const OTHER_PAGES_ROWS = 28; // عدد الصفوف في الصفحات التالية
+  const pages = [];
 
-  const tpl = `<div dir="rtl" style="font-family:Cairo,Tajawal,sans-serif;padding:30px;background:#fff;color:#1e2d22">
-    <div style="text-align:center;border-bottom:3px solid #3a6b4a;padding-bottom:20px;margin-bottom:28px">
-      <h1 style="color:#3a6b4a;margin:0">نظام قعد فلج بطين</h1>
-      <h3 style="color:#555;margin:8px 0">السجل السنوي للمزايدات — ${year}</h3>
-      <p style="color:#8a9e91;font-size:13px">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-OM')}</p>
-    </div>
-    <table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center">
-      <thead>
-        <tr style="background:#3a6b4a;color:white">
-          <th style="padding:10px;border:1px solid #3a6b4a">التاريخ</th>
-          <th style="padding:10px;border:1px solid #3a6b4a">إجمالي اليوم (ر.ع)</th>
-        </tr>
-      </thead>
-      <tbody>${rowsHtml}
-        <tr style="background:#d4ead9;font-weight:900;color:#3a6b4a">
-          <td style="padding:11px 10px;border:1px solid #3a6b4a">إجمالي سنة ${year}</td>
-          <td style="padding:11px 10px;border:1px solid #3a6b4a">${yearTotal.toFixed(3)} ر.ع</td>
-        </tr>
-      </tbody>
-    </table>
-    <div style="margin-top:50px;overflow:hidden;font-size:12px;color:#8a9e91">
-      <div style="float:right"><strong style="color:#3a6b4a">وكيل أفلاج قرية بطين</strong><br><br>التوقيع: ........................</div>
-      <div style="float:left">منصة قعد فلج بطين الرقمية</div>
-      <div style="clear:both"></div>
-    </div>
-  </div>`;
+  if (rows.length <= FIRST_PAGE_ROWS) {
+    pages.push(rows);
+  } else {
+    pages.push(rows.slice(0, FIRST_PAGE_ROWS));
+    for (let i = FIRST_PAGE_ROWS; i < rows.length; i += OTHER_PAGES_ROWS) {
+      pages.push(rows.slice(i, i + OTHER_PAGES_ROWS));
+    }
+  }
+
+  // قالب رأس الجدول الذي سيتكرر في بداية كل صفحة
+  const tableHeaderHtml = `
+    <thead>
+      <tr style="background:#3a6b4a;color:white;">
+        <th style="padding:10px;border:1px solid #3a6b4a;width:65%;">التاريخ</th>
+        <th style="padding:10px;border:1px solid #3a6b4a;width:35%;">إجمالي اليوم (ر.ع)</th>
+      </tr>
+    </thead>
+  `;
+
+  // بناء صفحات التقرير
+  const pagesHtml = pages.map((pageRows, pageIndex) => {
+    const isFirstPage = pageIndex === 0;
+    const isLastPage = pageIndex === pages.length - 1;
+    const pageBreakStyle = isLastPage ? '' : 'page-break-after: always; break-after: page;';
+
+    const rowsHtml = pageRows.map(r => `
+      <tr>
+        <td style="padding:8px 10px;border:1px solid #e2e8e4;">
+          ${new Date(r.dateKey + 'T12:00:00').toLocaleDateString('ar-OM', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+        </td>
+        <td style="padding:8px 10px;border:1px solid #e2e8e4;font-weight:800;color:#3a6b4a;">
+          ${Number(r.total).toFixed(3)} ر.ع
+        </td>
+      </tr>
+    `).join('');
+
+    // الترويسة الرئيسية تظهر في الصفحة الأولى فقط
+    const topHeader = isFirstPage ? `
+      <div style="text-align:center;border-bottom:3px solid #3a6b4a;padding-bottom:16px;margin-bottom:20px;">
+        <h1 style="color:#3a6b4a;margin:0;font-size:22px;">نظام قعد فلج بطين</h1>
+        <h3 style="color:#555;margin:6px 0;font-size:16px;">السجل السنوي للمزايدات — ${year}</h3>
+        <p style="color:#8a9e91;font-size:12px;margin:0;">تاريخ الطباعة: ${new Date().toLocaleDateString('ar-OM')}</p>
+      </div>
+    ` : `
+      <div style="text-align:left;color:#8a9e91;font-size:11px;margin-bottom:8px;">
+        تابع: السجل السنوي للمزايدات — ${year} (صفحة ${pageIndex + 1} من ${pages.length})
+      </div>
+    `;
+
+    // صف الإجمالي والتوقيع يظهران في الصفحة الأخيرة فقط
+    const totalRowHtml = isLastPage ? `
+      <tr style="background:#d4ead9;font-weight:900;color:#3a6b4a;">
+        <td style="padding:11px 10px;border:1px solid #3a6b4a;">إجمالي سنة ${year}</td>
+        <td style="padding:11px 10px;border:1px solid #3a6b4a;">${yearTotal.toFixed(3)} ر.ع</td>
+      </tr>
+    ` : '';
+
+    const footerHtml = isLastPage ? `
+      <div style="margin-top:35px;overflow:hidden;font-size:12px;color:#8a9e91;">
+        <div style="float:right"><strong style="color:#3a6b4a">وكيل أفلاج قرية بطين</strong><br><br>التوقيع: ........................</div>
+        <div style="float:left">منصة قعد فلج بطين الرقمية</div>
+        <div style="clear:both"></div>
+      </div>
+    ` : '';
+
+    return `
+      <div style="padding:15px 20px;box-sizing:border-box;${pageBreakStyle}">
+        ${topHeader}
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center;">
+          ${tableHeaderHtml}
+          <tbody>
+            ${rowsHtml}
+            ${totalRowHtml}
+          </tbody>
+        </table>
+        ${footerHtml}
+      </div>
+    `;
+  }).join('');
+
+  const tpl = `<div dir="rtl" style="font-family:Cairo,Tajawal,sans-serif;background:#fff;color:#1e2d22;">${pagesHtml}</div>`;
 
   showToast('جاري تجهيز تقرير ' + year + '...', '');
   if (typeof html2pdf !== 'undefined') {
     const el = document.createElement('div');
     el.innerHTML = tpl;
     html2pdf().set({
-      margin:[18,18], filename:`السجل_السنوي_${year}.pdf`,
-      image:{type:'jpeg',quality:1},
-      html2canvas:{scale:2,useCORS:true},
-      jsPDF:{unit:'pt',format:'a4',orientation:'portrait'}
+      margin: [15, 15, 15, 15],
+      filename: `السجل_السنوي_${year}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'pt', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'] }
     }).from(el).save()
       .then(() => showToast('✅ تم تصدير تقرير ' + year, 'success'))
       .catch(() => showToast('فشل التصدير', 'error'));
   } else {
-    const w = window.open('','_blank');
+    const w = window.open('', '_blank');
     if (w) { w.document.write(tpl); w.document.close(); }
   }
 }
