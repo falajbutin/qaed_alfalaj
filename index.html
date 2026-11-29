@@ -3749,7 +3749,13 @@ function renderAuction(data) {
     if (data.endsAt && now() >= data.endsAt) {
       mockUpdateAuction({ status: 'ended', closed: true });
       stopMockTimer();
-    } else { startMockTimer(); }
+    } else {
+      // نُشغّل المؤقت فقط إذا لم يكن يعمل، أو إذا تغيّر endsAt (تمديد وقت)
+      if (!_mockTimerInterval || _lastEndsAt !== data.endsAt) {
+        _lastEndsAt = data.endsAt;
+        startMockTimer();
+      }
+    }
   } else {
     stopMockTimer();
     setText('b-timer-num', '--');
@@ -3793,6 +3799,7 @@ function updateBidderQuickBtns() {
 
 /* ══════════════ TIMER — MOCK (SVG ring + text) ══════════════ */
 let _mockTimerInterval = null;
+let _lastEndsAt        = null; // نتتبع endsAt لتجنب إعادة تشغيل المؤقت عند كل مزايدة
 
 function updateTimerRing(remSec, totalSec) {
   const numEl = document.getElementById('b-timer-num');
@@ -3868,6 +3875,7 @@ function stopMockTimer() {
     clearInterval(_mockTimerInterval);
     _mockTimerInterval = null;
   }
+  _lastEndsAt = null;
 }
 
 // alias للكود القديم
