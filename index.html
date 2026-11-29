@@ -3747,10 +3747,11 @@ function renderAuction(data) {
   // ── مؤقت ──
   if (isLive) {
     if (data.endsAt && now() >= data.endsAt) {
-      mockUpdateAuction({ status: 'ended', closed: true });
+      // renderAuction لا تكتب إلى Firebase — المؤقت هو المسؤول عن الإنهاء
       stopMockTimer();
     } else {
-      // نُشغّل المؤقت فقط إذا لم يكن يعمل، أو إذا تغيّر endsAt (تمديد وقت)
+      // لا نُعيد تشغيل المؤقت إذا كان شغّالاً — يمنع إعادة البدء عند كل مزايدة
+      // نُعيده فقط إذا توقف أو تغيّر endsAt (تمديد الوقت)
       if (!_mockTimerInterval || _lastEndsAt !== data.endsAt) {
         _lastEndsAt = data.endsAt;
         startMockTimer();
@@ -3826,21 +3827,17 @@ function startMockTimer() {
   stopMockTimer();
   if (!currentData || !currentData.endsAt) return;
 
-  const endsAt   = currentData.endsAt;                           // ثابت من Firebase
-  const duration = currentData.duration || 20;                   // ثانية، من Firebase
+  const duration = currentData.duration || 20;
 
-  function _tick() {
+  _mockTimerInterval = setInterval(() => {
     if (!currentData || currentData.status !== 'live') { stopMockTimer(); return; }
-    // نعيد قراءة endsAt من currentData في كل دقة (تمديد الوقت يُحدِّث endsAt في Firebase)
-    const curEndsAt = currentData.endsAt || endsAt;
+    const curEndsAt = currentData.endsAt; // يتحدث تلقائياً عند التمديد
     const remMs     = Math.max(0, curEndsAt - now());
     const remSec    = Math.floor(remMs / 1000);
-    const totalSec  = currentData.duration || duration;
-    updateTimerRing(remSec, totalSec);
+    updateTimerRing(remSec, currentData.duration || duration);
 
     if (remMs <= 0) {
       stopMockTimer();
-      // المشرف/المساعد فقط يُرسل أمر الإنهاء لـ Firebase
       if (isAdmin || isAssistant) {
         const isLastPlot = (window.currentIndex || 0) >= ((window.auctionSequence || []).length - 1);
         const endStatus  = isLastPlot ? 'dayend' : 'ended';
@@ -3852,21 +3849,11 @@ function startMockTimer() {
         if (_bp) _bp.disabled = true;
         playEndSound && playEndSound();
       } else {
-        // المزايد: يعرض 0 وينتظر Firebase لتغيير الحالة
         updateTimerRing(0, currentData.duration || duration);
         playEndSound && playEndSound();
       }
-      return;
     }
-
-    // جدولة الدقة القادمة بحيث تُطلق **عند بداية الثانية التالية بالضبط**
-    // هذا يضمن أن كل الأجهزة تُظهر نفس الرقم في نفس اللحظة
-    const msToNextSec = (remMs % 1000) || 1000;
-    _mockTimerInterval = setTimeout(_tick, msToNextSec);
-  }
-
-  // ابدأ فوراً ثم زامن مع حدود الثواني
-  _tick();
+  }, 500);
 }
 
 function stopMockTimer() {
@@ -4269,13 +4256,13 @@ function doPlaceBid(amount, name, phone) {
   const cur = mockState.auction;
   if (!cur || cur.status !== 'live') { showToast('المزايدة غير نشطة', 'error'); return; }
   const safeNow = now();
-  if (cur.endsAt && safeNow >= cur.endsAt) { mockUpdateAuction({status:'ended'}); showToast('انتهى وقت المزايدة', 'warn'); return; }
+  if (cur.endsAt && safeNow >= cur.endsAt) { showToast('انتهى وقت المزايدة، انتظر إعلان النتيجة', 'warn'); return; }
   const minPrice = (Number(cur.currentBid)||Number(cur.minBid)||0) + (Number(cur.minStep)||0.2);
   if (amount < minPrice) { showToast(`أقل مبلغ مسموح: ${minPrice.toFixed(3)} ر.ع`, 'error'); return; }
-  const extMs = (Number(cur.extend) || 0) * 1000;
+  // المزايد يكتب: المبلغ + صاحبه + تمديد الوقت (إن وُجد) فقط — لا يغيّر الحالة
+  const extMs     = (Number(cur.extend) || 0) * 1000;
   const newEndsAt = extMs > 0 ? Math.max(cur.endsAt || safeNow, safeNow + extMs) : cur.endsAt;
   mockUpdateAuction({ currentBid: amount, currentBidder: name, currentBidderPhone: phone, endsAt: newEndsAt });
-  recordBidInHistory(amount, name, phone, cur.plot);
   showToast(`✅ تمت مزايدتك: ${amount.toFixed(3)} ر.ع`, 'success');
   playBidSound();
 }
