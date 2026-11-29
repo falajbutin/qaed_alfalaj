@@ -4259,10 +4259,8 @@ function doPlaceBid(amount, name, phone) {
   if (cur.endsAt && safeNow >= cur.endsAt) { showToast('انتهى وقت المزايدة، انتظر إعلان النتيجة', 'warn'); return; }
   const minPrice = (Number(cur.currentBid)||Number(cur.minBid)||0) + (Number(cur.minStep)||0.2);
   if (amount < minPrice) { showToast(`أقل مبلغ مسموح: ${minPrice.toFixed(3)} ر.ع`, 'error'); return; }
-  // المزايد يكتب: المبلغ + صاحبه + تمديد الوقت (إن وُجد) فقط — لا يغيّر الحالة
-  const extMs     = (Number(cur.extend) || 0) * 1000;
-  const newEndsAt = extMs > 0 ? Math.max(cur.endsAt || safeNow, safeNow + extMs) : cur.endsAt;
-  mockUpdateAuction({ currentBid: amount, currentBidder: name, currentBidderPhone: phone, endsAt: newEndsAt });
+  // المزايد يكتب فقط: المبلغ والاسم والرقم — لا يلمس endsAt إطلاقاً
+  mockUpdateAuction({ currentBid: amount, currentBidder: name, currentBidderPhone: phone });
   showToast(`✅ تمت مزايدتك: ${amount.toFixed(3)} ر.ع`, 'success');
   playBidSound();
 }
