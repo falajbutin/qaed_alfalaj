@@ -1,6 +1,6 @@
 {
   "name": "نظام قعد فلج بطين",
-  "short_name": "فلج بطين",
+  "short_name": "قعد الفلج",
   "description": "نظام إدارة مزايدات قعد فلج بطين",
   "start_url": "./index.html",
   "scope": "./",
@@ -24,7 +24,7 @@
   "shortcuts": [
     {
       "name": "فلج بطين",
-      "short_name": "فلج بطين",
+      "short_name": "قعد الفلج",
       "description": "نظام المزايدة",
       "url": "./index.html",
       "icons": [{ "src": "icons/icon-192x192.png", "sizes": "192x192" }]

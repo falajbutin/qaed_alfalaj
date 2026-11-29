@@ -875,10 +875,22 @@ select.field-input { cursor: pointer; }
 }
 /* ── Unified login card ── */
 .login-unified-card {
-  background: var(--white); border-radius: var(--r-xl);
-  padding: 28px 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.10);
-  border: 1px solid var(--border); max-width: 400px; margin: 0 auto; width: 100%;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-radius: var(--r-xl);
+  padding: 28px 24px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+  border: 1px solid rgba(255,255,255,0.7);
+  max-width: 400px; margin: 0 auto; width: 100%;
+  color: #1a2a22;
 }
+.login-unified-card .login-brand-title { color: #1a2a22; }
+.login-unified-card .login-brand-sub   { color: #4a6a58; }
+.login-unified-card .login-step-label  { color: #2a4a36; }
+.login-unified-card .login-step-hint   { color: #5a7a68; }
+.login-unified-card input              { background: rgba(255,255,255,0.8); color: #1a2a22; border-color: rgba(100,160,130,0.4); }
+.login-unified-card input::placeholder { color: #8aaa98; }
 /* ── Brand block ── */
 .login-brand { text-align: center; margin-bottom: 24px; }
 .login-brand-logo {
