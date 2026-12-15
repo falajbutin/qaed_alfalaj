@@ -92,6 +92,13 @@ window._fbServerTs  = ()           => serverTimestamp();
 window._fbGoOffline = ()           => goOffline(db);
 window._fbGoOnline  = ()           => goOnline(db);
 
+/* ── حالة الاتصال الفعلية بـ Firebase (تُستخدم لتجنّب إعادة اتصال غير لازمة) ── */
+{
+  onValue(ref(db, '.info/connected'), snap => {
+    window._fbConnected = snap.val() === true;
+  });
+}
+
 /* ── مزامنة وقت السيرفر لتقليل الفارق بين الأجهزة ── */
 {
   const offsetRef = ref(db, '.info/serverTimeOffset');
@@ -3354,16 +3361,38 @@ window.addEventListener('DOMContentLoaded', () => {
     }, 100); // ← 100ms يكفي لإنهاء الاتصال القديم
   }
 
+  /* ── إعادة الاتصال عند العودة للتطبيق: فقط عند الحاجة ──
+     الفصل والوصل يقطع وصول التحديثات ثانية إلى ثلاث ثوانٍ، فلا نفعله عند
+     خروج/رجوع سريع. نعيد الاتصال إذا: غاب التطبيق 30 ثانية أو أكثر (قد يكون
+     الاتصال ميتاً بصمت)، أو Firebase يعتبر الاتصال مقطوعاً. عودة الإنترنت
+     واستعادة الصفحة من الذاكرة (BFCache) تعيدان الاتصال دائماً. */
+  const AWAY_RECONNECT_MS = 30000;
+  const BEAT_MS           = 5000;
+  let _leftAt   = null;               // لحظة مغادرة التطبيق/النافذة
+  let _lastBeat = Date.now();         // نبضة JS: تتأخر عند تجميد الجهاز للتطبيق
+  setInterval(() => { _lastBeat = Date.now(); }, BEAT_MS);
+
+  function markLeft() { if (_leftAt == null) _leftAt = Date.now(); }
+  function reconnectIfNeeded() {
+    const nowMs   = Date.now();
+    const leftFor = _leftAt != null ? nowMs - _leftAt : 0;
+    const beatGap = nowMs - _lastBeat;                 // > 35ث = كان مجمَّداً
+    const away    = Math.max(leftFor, beatGap > (AWAY_RECONNECT_MS + BEAT_MS) ? beatGap : 0);
+    _leftAt = null; _lastBeat = nowMs;
+    if (away >= AWAY_RECONNECT_MS || window._fbConnected === false) reconnectFirebase();
+  }
+
   document.addEventListener('visibilitychange', () => {
     isPageVisible = !document.hidden;
-    if (!document.hidden) reconnectFirebase();
+    if (document.hidden) markLeft(); else reconnectIfNeeded();
   });
 
   // عودة الإنترنت — مباشرة
   window.addEventListener('online', () => { reconnectFirebase(); });
 
   // دعم PWA — عند الرجوع للتطبيق من الـ home screen
-  window.addEventListener('focus',    () => { reconnectFirebase(); });
+  window.addEventListener('blur',     markLeft);
+  window.addEventListener('focus',    reconnectIfNeeded);
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) reconnectFirebase(); // BFCache restore
   });
