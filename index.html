@@ -380,22 +380,6 @@ function doInitFirebase() {
   setTimeout(resetLoginScreen, 50);
 }
 
-/* ════════════════════════════════════════════════════════
-   mockUpdateAuction → Firebase write
-════════════════════════════════════════════════════════ */
-window.mockUpdateAuction = function(updateObj) {
-  const merged = { ...mockState.auction, ...updateObj };
-  mockState.auction = merged;
-  window.currentData = merged;
-  window._fbSet('auction', merged);
-  if (window.renderAuction) window.renderAuction(merged);
-};
-
-window.listenAuction = function() {
-  window.currentData = mockState.auction;
-  if (window.renderAuction) window.renderAuction(window.currentData);
-};
-
 /* ── جسر module → global ── */
 window.doInitFirebase    = doInitFirebase;
 window.renderAuction     = renderAuction;
@@ -1796,7 +1780,7 @@ select.field-input { cursor: pointer; }
   padding: 0;
   min-height: 0;
 }
-/* منطقة الحالة — تملأ المساحة المتبقية */
+/* منطقة الحالة (أعلى - الربع + المبلغ + المؤقت) */
 .b-state-area {
   background: linear-gradient(160deg, var(--hero-bg1) 0%, var(--hero-bg2) 60%, var(--hero-bg3) 100%);
   flex: 1;
@@ -1937,7 +1921,7 @@ select.field-input { cursor: pointer; }
 /* منطقة الأزرار (أسفل) */
 .b-action-area {
   background: var(--white);
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-lt);
   flex-shrink: 0;
 }
@@ -2586,53 +2570,50 @@ select.field-input { cursor: pointer; }
     </div>
 
     <!-- منطقة الأزرار (تظهر فقط عند المزايدة الجارية) -->
-    <div class="b-action-area" id="b-action-area" style="display:none">
-
-      <!-- السطر 1: عنوان + 3 أزرار زيادة سريعة -->
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;width:100%">
-        <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;gap:2px">
-          <span style="font-size:18px">⚡</span>
-          <span style="font-size:10px;font-weight:800;color:var(--text-mid);white-space:nowrap">زيادة سريعة</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;flex:1">
-          <button class="quick-btn" id="b-qb1"
-            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb1').dataset.val||0.4))"
-            data-val="0.4"
-            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
-                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.4</button>
-          <button class="quick-btn" id="b-qb2"
-            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb2').dataset.val||0.3))"
-            data-val="0.3"
-            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
-                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.3</button>
-          <button class="quick-btn" id="b-qb3"
-            onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb3').dataset.val||0.2))"
-            data-val="0.2"
-            style="font-size:17px;font-weight:800;padding:14px 4px;border-radius:14px;
-                   background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer;width:100%">+0.2</button>
-        </div>
+    <div class="b-action-area" id="b-action-area" style="display:none;padding:0 4px">
+      <!-- عنوان زيادة سريعة -->
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:6px">
+        <span style="font-size:12px;font-weight:800;color:var(--text)">زيادة سريعة</span>
+        <span style="font-size:14px">⚡</span>
       </div>
-
+      <!-- أزرار الزيادة السريعة -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:8px">
+        <button class="quick-btn" id="b-qb1"
+          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb1').dataset.val||0.4))"
+          data-val="0.4"
+          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
+                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.4</button>
+        <button class="quick-btn" id="b-qb2"
+          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb2').dataset.val||0.3))"
+          data-val="0.3"
+          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
+                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.3</button>
+        <button class="quick-btn" id="b-qb3"
+          onclick="unlockAudio();quickBid(parseFloat(document.getElementById('b-qb3').dataset.val||0.2))"
+          data-val="0.2"
+          style="font-size:18px;font-weight:800;padding:18px 8px;border-radius:16px;
+                 background:var(--sage-pale);border:none;color:var(--sage);cursor:pointer">+0.2</button>
+      </div>
       <!-- فاصل -->
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
-        <div style="flex:1;height:1px;background:var(--border-lt)"></div>
-        <span style="font-size:11px;color:var(--text-mid);white-space:nowrap">أو أدخل مبلغاً مخصصاً</span>
-        <div style="flex:1;height:1px;background:var(--border-lt)"></div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <div style="flex:1;height:1px;background:var(--border)"></div>
+        <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">أو أدخل مبلغاً مخصصاً</span>
+        <div style="flex:1;height:1px;background:var(--border)"></div>
       </div>
-
-      <!-- السطر 2: حقل الإدخال -->
-      <input class="field-input" id="bidder-amount" type="number" dir="ltr"
-        placeholder="إضافة ر.ع"
-        min="0" step="0.001"
-        style="width:100%;text-align:center;font-weight:700;font-size:17px;
-               height:50px;border-radius:14px;box-sizing:border-box;
-               margin-bottom:10px;display:block">
-      <!-- زر مزايدة الآن -->
-      <button class="btn btn-bid-submit" id="bid-submit-btn"
-        onclick="unlockAudio();submitBid()" disabled
-        style="width:100%;height:56px;font-size:17px;font-weight:800;border-radius:16px">
-        🌊 مزايدة الآن
-      </button>
+      <!-- حقل الإدخال + زر المزايدة في سطر واحد -->
+      <div style="display:flex;gap:8px;align-items:center">
+        <input class="field-input" id="bidder-amount" type="number" dir="ltr"
+          placeholder="إضافة ر.ع"
+          min="0" step="0.001"
+          style="flex:1;text-align:center;font-weight:700;font-size:17px;
+                 border-color:rgba(58,107,74,.2);margin:0;height:52px;
+                 border-radius:14px;box-sizing:border-box;">
+        <button class="btn btn-bid-submit" id="bid-submit-btn"
+          onclick="unlockAudio();submitBid()" disabled
+          style="flex-shrink:0;width:120px;height:52px;font-size:14px;font-weight:800;border-radius:14px;white-space:nowrap">
+          🌊 مزايدة الآن
+        </button>
+      </div>
     </div>
 
   </div>
@@ -3309,16 +3290,6 @@ function _sync() {
   if (window.assistantPerms && Object.keys(window.assistantPerms).length > 0) assistantPerms = window.assistantPerms;
 }
 /** تُرسِل المتغيرات المحلية إلى window بعد التعديل */
-function _push() {
-  window.mockState       = mockState;
-  window.auctionSequence = auctionSequence;
-  window.currentIndex    = currentIndex;
-  window.currentData     = currentData;
-  window.allBiddersData  = allBiddersData;
-  window.isAdmin         = isAdmin;
-  window.isAssistant     = isAssistant;
-  window.assistantPerms  = assistantPerms;
-}
 
 let deferredPrompt;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -3406,7 +3377,71 @@ window.addEventListener('DOMContentLoaded', () => {
     if (window.doInitFirebase) window.doInitFirebase();
     else demoInit(); // fallback
   }, 300);
+
 });
+
+/* ══════════════════════════════════════════════════════════════
+   شاشة نهاية المزايدة: إخفاء تلقائي + بدء يوم جديد تلقائي
+   ─ dayEndedAt (Firebase) = وقت انتهاء آخر ربع
+   ─ الإخفاء: عرض فقط (لا كتابة) — 6م من يوم الانتهاء، وإن انتهت بعد 6م فبعد ساعة
+   ─ بدء يوم جديد: المشرف/المساعد (صلاحية newday) فقط، عند دخول يوم جديد
+══════════════════════════════════════════════════════════════ */
+const END_SCREEN_HIDE_HOUR  = 18;          // 6 مساءً
+const END_SCREEN_MIN_SHOW   = 60*60*1000;  // ساعة كحد أدنى إن انتهت بعد 6م
+
+function isEndState(d) {
+  return !!d && (d.status === 'dayend' || (d.status === 'ended' && !!d.isLastPlot));
+}
+function _dayKeyOf(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+/* وقت اختفاء شاشة النهاية (ms) — بيانات قديمة بلا dayEndedAt تُعامل كأنها انتهت أول اليوم */
+function endScreenHideAt(d) {
+  let endedAt = Number(d && d.dayEndedAt);
+  if (!endedAt) { const t = new Date(now()); t.setHours(0,0,0,0); endedAt = t.getTime(); }
+  const six = new Date(endedAt); six.setHours(END_SCREEN_HIDE_HOUR,0,0,0);
+  return endedAt < six.getTime() ? six.getTime() : endedAt + END_SCREEN_MIN_SHOW;
+}
+function isEndScreenExpired(d) {
+  return isEndState(d) && now() >= endScreenHideAt(d);
+}
+function isEndScreenShown(d) {
+  return isEndState(d) && !isEndScreenExpired(d);
+}
+
+/* بدء يوم جديد تلقائياً — مشرف/مساعد فقط */
+function autoNewDayIfDue() {
+  try {
+    if (window._autoNewDayBusy) return;
+    const canDo = window.isAdmin || (window.isAssistant && window.assistantPerms && window.assistantPerms.newday);
+    if (!canDo || !window._firebaseReady) return;
+    const d = window.currentData;
+    if (!isEndState(d) || !d.dayEndedAt) return;           // بيانات قديمة: يدوي مرة واحدة
+    if (d.currentBidder && !d.winnerSaved) return;          // فائز غير محفوظ — لا تمسح
+    if (_dayKeyOf(Number(d.dayEndedAt)) === getTodayKey()) return; // ما زلنا في نفس اليوم
+    window._autoNewDayBusy = true;
+    Promise.resolve(window.adminNewDay())
+      .then(() => {
+        if (window._startTimeRaw) scheduleAutoReady(window._startTimeRaw);
+      })
+      .finally(() => { setTimeout(() => { window._autoNewDayBusy = false; }, 5000); });
+  } catch (e) { console.error('autoNewDayIfDue', e); window._autoNewDayBusy = false; }
+}
+
+/* تحديث دوري: يقلب العرض عند حلول وقت الإخفاء + يفحص اليوم الجديد */
+function endScreenTick() {
+  const d = window.currentData;
+  if (d && isEndState(d)) {
+    const expired = isEndScreenExpired(d);
+    if (window._endExpiredRendered !== expired && window.renderAuction) window.renderAuction(d);
+  }
+  autoNewDayIfDue();
+}
+setInterval(endScreenTick, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) endScreenTick(); });
+window.addEventListener('focus',    endScreenTick);
+window.addEventListener('pageshow', endScreenTick);
 
 function refreshActiveTab() {
   const finTab = document.getElementById('tab-finance');
@@ -3512,8 +3547,6 @@ function loadQuickBidsMock() {
   loadQuickBids();
 }
 
-function listenSequence() {} // stub — لا حاجة في demo
-function syncServerTime()  {} // stub
 
 /* ══════════════ TIME UTILS ══════════════ */
 var serverOffset = 0; // يُحدَّث من module عبر window.serverOffset
@@ -3533,12 +3566,6 @@ function fmtDate(d) {
 
 /* ══════════════ SCREEN NAV ══════════════ */
 /* ══════════════ DARK / LIGHT THEME ══════════════ */
-function applyTheme(dark) {
-  /* الوضع النهاري ثابت دائماً — تجاهل أي طلب ليلي */
-  document.documentElement.setAttribute('data-theme', 'light');
-  localStorage.setItem('theme', 'light');
-}
-function toggleTheme() { /* معطّل */ }
 function initTheme() {
   /* دائماً وضع نهاري — امسح أي إعداد قديم */
   localStorage.removeItem('theme');
@@ -3617,16 +3644,9 @@ function showToast(msg, type = '') {
 /* ══════════════ DOM ══════════════ */
 function setText(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
 function setHtml(id, val) { const el = document.getElementById(id); if (el) el.innerHTML = val; }
-function bumpEl(el, val) {
-  if (!el) return;
-  el.textContent = val;
-  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-  setTimeout(() => el.classList.remove('bump'), 400);
-}
 
 /* ══════════════ LOAD ITEMS ══════════════ */
 /* ══════════════ ITEMS — MOCK ══════════════ */
-function loadItems() { loadItemsMock(); } // alias
 
 function renderItemsList() {
   const itemsList = document.getElementById('items-list');
@@ -3697,7 +3717,6 @@ function loadAdminPhone() {
 }
 
 /* ══════════════ ATTENDANCE — MOCK ══════════════ */
-function listenAttendance() {} // stub — لا حاجة في demo
 
 function renderAttendance(data, listId, countId) {
   const list = document.getElementById(listId);
@@ -3732,10 +3751,6 @@ function recordAttendance(name, phone) {
 }
 
 /* ══════════════ AUCTION LISTENER ══════════════ */
-function listenAuction() {
-  currentData = mockState.auction;
-  renderAuction(currentData);
-}
 
 /* ════════════════════════════════════════════════════════════════
    RENDER AUCTION — قراءة فقط، لا تكتب إلى Firebase أبداً
@@ -3776,17 +3791,22 @@ function renderAuction(data) {
   const elDayEnd  = document.getElementById('b-state-dayend');
   const elAction  = document.getElementById('b-action-area');
 
+  // شاشة النهاية: تظهر حتى وقت الإخفاء (6م / ساعة بعد الانتهاء) ثم تعود شاشة الانتظار
+  const endActive   = isEndState(data);
+  const endExpired  = endActive && isEndScreenExpired(data);
+  const dayEndVisible = endActive && !endExpired;
+  window._endExpiredRendered = endExpired;
   _show(elLive,   isLive);
-  _show(elDayEnd, isDayEnd);
-  _show(elWait,   !isLive && !isDayEnd);
+  _show(elDayEnd, dayEndVisible);
+  _show(elWait,   !isLive && !dayEndVisible);
   _show(elAction, isLive);
 
   if (isLive) { stopIntroSlides(''); stopIntroSlides('-end'); }
-  if (isDayEnd && !_introTimers['end']) startIntroSlides('-end');
-  if (!isDayEnd) stopIntroSlides('-end');
+  if (dayEndVisible && !_introTimers['end']) startIntroSlides('-end');
+  if (!dayEndVisible) stopIntroSlides('-end');
 
   /* حالات شاشة الانتظار */
-  if (!isLive && !isDayEnd) {
+  if (!isLive && !dayEndVisible) {
     const subBefore = document.getElementById('b-sub-before');
     const subReady  = document.getElementById('b-sub-ready');
     const subNext   = document.getElementById('b-sub-next');
@@ -3794,18 +3814,18 @@ function renderAuction(data) {
     _show(subBefore, false); _show(subReady, false);
     _show(subNext,   false); _show(subIdle,  false);
 
-    if (isReady) {
+    if (endExpired) {
+      // انتهى اليوم وحان وقت الإخفاء: شاشة "ستبدأ المزايدة الساعة ..."
+      const timeEl = document.getElementById('b-start-time-display');
+      if (timeEl) timeEl.textContent = auctionStartTimeStr || '—';
+      _show(subBefore, true);
+      if (!_introTimers['before']) startIntroSlides('');
+    } else if (isReady) {
       stopIntroSlides('');
       _show(subReady, true);
     } else if (isEnded) {
       stopIntroSlides('');
-      if (data.isLastPlot) {
-        _show(elWait,   false);
-        _show(elDayEnd, true);
-        if (!_introTimers['end']) startIntroSlides('-end');
-      } else {
-        _show(subNext, true);
-      }
+      _show(subNext, true);
     } else if (!data.dayStarted) {
       const timeEl = document.getElementById('b-start-time-display');
       if (timeEl) timeEl.textContent = auctionStartTimeStr || '—';
@@ -3883,7 +3903,7 @@ function renderAuction(data) {
   /* ══════════════════════════════════════════════
      نافذة الفائز
   ══════════════════════════════════════════════ */
-  if (isEnded && data.currentBidder && !data.winnerSaved) {
+  if ((isEnded || isDayEnd) && data.currentBidder && !data.winnerSaved) {
     /* شاشة المزايد — تُفتح مرة واحدة */
     showWinner(data, 'bidder-winner', 'w-name', 'w-phone', 'w-amt');
     /* نافذة المشرف — تُفتح مرة واحدة فقط */
@@ -3900,7 +3920,11 @@ function renderAuction(data) {
 
 /* مساعد: إظهار/إخفاء عنصر */
 function _show(el, visible) {
-  if (el) el.style.display = visible ? (el.dataset.flex ? 'flex' : 'flex') : 'none';
+  if (!el) return;
+  if (!visible) { el.style.display = 'none'; return; }
+  // b-action-area تحتاج block وليس flex
+  if (el.id === 'b-action-area') { el.style.display = 'block'; return; }
+  el.style.display = 'flex';
 }
 
 function updateBidderQuickBtns() {
@@ -4001,7 +4025,6 @@ function stopMockTimer() {
 }
 
 // alias للكود القديم
-function startTimer(endsAt, ...ids) { startMockTimer(); }
 let timerInterval = null; // stub
 
 /* ══════════════ WINNER ══════════════ */
@@ -4066,9 +4089,14 @@ function hideWinner(id) {
 function adminCancelWinner() {
   _sync();
   closeModal('modal-winner');
-  if (mockState.auction.status === 'ended') {
-    // نحتفظ بـ dayStarted:true حتى يظهر "انتظر إشارة المشرف" للمزايدين
+  const st = mockState.auction.status;
+  if (st === 'ended') {
+    // ربع عادي: أعد إلى idle حتى يمكن المزايدة عليه مجدداً
     mockUpdateAuction({ status: 'idle', currentBidder: null, currentBidderPhone: null, dayStarted: true });
+  } else if (st === 'dayend') {
+    // الربع الأخير: أعد إلى ended+isLastPlot حتى تظهر البطاقة مجدداً عند الحفظ
+    // وأمسح currentBidder لمنع ظهور البطاقة تلقائياً مرة أخرى
+    mockUpdateAuction({ status: 'ended', currentBidder: null, currentBidderPhone: null, isLastPlot: true, winnerSaved: true, dayStarted: true });
   }
   showToast('تم إلغاء تسجيل الفائز', 'warn');
 }
@@ -4210,7 +4238,6 @@ function submitRegister() {
 }
 
 /* ══════════════ PHONE LOGIN — LEGACY (kept for modal-enter-key) ══════════════ */
-function verifyPhone() { unifiedLogin(); }
 
 function enterBidderScreen() {
   if (!loggedName || !loggedPhone) {
@@ -4231,9 +4258,9 @@ function enterBidderScreen() {
         stopIntroSlides(''); stopIntroSlides('-end');
         startIntroSlides('');
       }
-    } else if (st === 'dayend') {
+    } else if (isEndState(mockState.auction)) {
       stopIntroSlides(''); stopIntroSlides('-end');
-      startIntroSlides('-end');
+      startIntroSlides(isEndScreenShown(mockState.auction) ? '-end' : '');
     }
   }, 100);
 }
@@ -4251,7 +4278,6 @@ function bidderLogout() {
 
 /* ══════════════ REGISTER NEW BIDDER ══════════════ */
 function generateLoginKey() { return Math.floor(100000 + Math.random() * 900000).toString(); }
-function generateSessionId() { return 'sess-' + Math.random().toString(36).substr(2,9); }
 
 function submitNewBidder() {
   _sync();
@@ -4439,13 +4465,6 @@ function doPlaceBid(amount, name, phone) {
   playBidSound();
 }
 
-function recordBidInHistory(amount, name, phone, plot) {
-  const dayKey  = getTodayKey();
-  const plotKey = (plot || 'general').replace(/\s/g,'_').replace(/[^\w\u0600-\u06FF]/g,'');
-  if (!mockState.history[dayKey]) mockState.history[dayKey] = {};
-  if (!mockState.history[dayKey][plotKey]) mockState.history[dayKey][plotKey] = [];
-  mockState.history[dayKey][plotKey].push({ name, phone, amount, plot: plot||'general', timestamp: Date.now() });
-}
 
 /* playBidSound و playStartSound مُعرَّفتان في قسم AudioContext أعلاه */
 
@@ -4548,25 +4567,36 @@ function adminTab(tab) {
 
 /* ══════════════ ADMIN AUCTION CONTROL — MOCK ══════════════ */
 function mockUpdateAuction(update) {
-  /* ════ نقطة الكتابة المركزية ════
-     - تكتب إلى Firebase auction/ path فقط
-     - Firebase listener (listenAuction) هو المصدر الوحيد للحقيقة لجميع الأجهزة
-     - لا تحديث محلي مسبق — Firebase سريع بما يكفي على شبكة واحدة
-  */
-  _sync();
+  /* ════ نقطة الكتابة المركزية الوحيدة لحالة المزايدة ════
+     - يكتب إلى Firebase الحقول المتغيّرة فقط (update) ولا يمسّ بقية عقدة auction/
+       حتى لا تمحو كتابةٌ من نسخة محلية متأخرة تغييراً كتبه جهاز آخر في نفس اللحظة
+       (مثل مزايدة الثانية الأخيرة مقابل كتابة انتهاء الوقت من المشرف)
+     - يحدّث الحالة المحلية فوراً (بعد الدمج) ثم يعرضها
+     - يسجّل dayEndedAt عند دخول حالة نهاية اليوم ويمسحه عند الخروج منها
+     - هذه هي النسخة الوحيدة (حُذفت النسخ المكرّرة التي كانت تُلغي بعضها) */
+  const prev = mockState.auction || {};
 
+  {
+    const nextSt  = update.status     !== undefined ? update.status     : prev.status;
+    const nextLP  = update.isLastPlot !== undefined ? update.isLastPlot : prev.isLastPlot;
+    const nextEnd = isEndState({ status: nextSt, isLastPlot: nextLP });
+    if (nextEnd && !isEndState(prev) && update.dayEndedAt === undefined) {
+      update = Object.assign({}, update, { dayEndedAt: now() });
+    } else if (!nextEnd && prev.dayEndedAt && update.dayEndedAt === undefined) {
+      update = Object.assign({}, update, { dayEndedAt: null });
+    }
+  }
+
+  const merged = Object.assign({}, prev, update);
+  mockState.auction  = merged;
+  window.currentData = merged;
   if (window._fbUpdate) {
-    // Firebase يُطلِق الـ listener على جميع الأجهزة بما فيها هذا الجهاز
-    window._fbUpdate('auction', update).catch(err => {
+    Promise.resolve(window._fbUpdate('auction', update)).catch(err => {
       console.error('mockUpdateAuction Firebase error:', err);
       showToast('خطأ في الاتصال بالخادم', 'error');
     });
-  } else {
-    // وضع بلا Firebase (تطوير محلي فقط)
-    Object.assign(mockState.auction, update);
-    currentData = mockState.auction;
-    renderAuction(currentData);
   }
+  if (window.renderAuction) window.renderAuction(merged);
 }
 
 function adminStartAuction() {
@@ -4632,6 +4662,7 @@ function adminStartAuction() {
     closed:    false,
     dayStarted:  true,
     winnerSaved: false,
+    dayEndedAt:  null,
     currentIndex,
   });
   /* المؤقت سيبدأ تلقائياً من renderAuction عند تغيُّر endsAt */
@@ -4711,7 +4742,6 @@ function saveWinnerAndNotify() {
   }
 }
 
-function saveWinnerToHistory() { saveWinnerAndNotify(); }
 
 function adminReset() {
   _sync();
@@ -5230,12 +5260,6 @@ function flattenHistory(history) {
 }
 
 // Add winner record to mockState.history (called after auction end)
-function recordWinnerMock(plot, winner, phone, amount) {
-  _sync();
-  const dayKey = getTodayKey();
-  if (!mockState.history[dayKey]) mockState.history[dayKey] = {};
-  mockState.history[dayKey][plot] = { winner, phone, amount, plot, dateKey: dayKey, paidAmount: 0, cleared: false, timestamp: Date.now() };
-}
 
 function updateBiddersList(data) {
   const select = document.getElementById('search-fin-name');
@@ -6625,12 +6649,6 @@ function stopIntroSlides(suffix) {
 ══════════════════════════════════════════ */
 let auctionStartTimeStr = ''; // "4:30 م" — يُستخدم في renderAuction
 
-function loadAuctionStartTime() {
-  // قراءة من localStorage كقيمة ابتدائية — ستُستبدل بقيمة Firebase عند الاتصال
-  const val = localStorage.getItem('demo_startTime') || '';
-  if (val) window.updateStartTime(val);
-  else updateWaitingText();
-}
 
 function saveAuctionStartTime() {
   _sync();
@@ -6648,6 +6666,7 @@ function saveAuctionStartTime() {
 window.updateStartTime = function(val) {
   if (!val) return;
   auctionStartTimeStr = formatStartTime(val);
+  window._startTimeRaw = val;
   // تحديث حقل عرض الوقت في شاشة المزايد
   const el = document.getElementById('b-start-time-display');
   if (el) el.textContent = auctionStartTimeStr;
